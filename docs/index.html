@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DGI comparisons | Detroit Graphical Improvements</title>
+<meta name="description" content="Interactive before / after comparisons for DGI, a graphics mod for Detroit: Become Human: ray-traced and screen-space reflections, global illumination and ambient occlusion.">
+<meta property="og:title" content="DGI comparisons | Detroit Graphical Improvements">
+<meta property="og:description" content="Drag the line: Detroit: Become Human as it ships against DGI, same frame, 14 scenes.">
+<meta property="og:image" content="https://kyp935.github.io/detroit-graphical-improvements/img/s13-14.jpg">
+<meta property="og:type" content="website">
+<style>
+:root {
+  --bg: #0e0f12; --panel: #16181c; --line: #262a31; --text: #ecedf0; --muted: #9a9ea8;
+  --accent: #3fa9ff; --game: #9696a0; --ss: #40d6b4; --rt: #3fa9ff; --all: #ffc440;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: 24px; padding: 14px 24px; border-bottom: 3px solid var(--accent); background: #0a0b0d; }
+header h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: .2px; }
+header .brand { margin-left: auto; color: var(--accent); font-weight: 600; font-size: 14px; white-space: nowrap; }
+header .brand a { color: var(--accent); text-decoration: none; }
+header .brand a:hover { text-decoration: underline; }
+header .brand .dl { color: #071422; background: var(--accent); padding: 6px 12px; border-radius: 8px; margin-left: 10px; }
+header .brand .dl:hover { text-decoration: none; filter: brightness(1.12); }
+footer a { color: var(--muted); }
+nav { display: flex; gap: 4px; flex-wrap: wrap; }
+nav button { background: none; border: 0; color: var(--muted); font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+nav button:hover { color: var(--text); background: var(--panel); }
+nav button.on { color: #071422; background: var(--accent); }
+main { max-width: 1900px; margin: 0 auto; padding: 18px 24px 30px; }
+.intro { color: var(--muted); margin: 0 0 14px; max-width: 1100px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 26px; align-items: center; margin-bottom: 12px; }
+.group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.group > span { color: var(--muted); font-size: 13px; margin-right: 2px; }
+.pill { display: inline-flex; align-items: center; gap: 7px; background: var(--panel); border: 1px solid var(--line); color: var(--text);
+  font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.pill:hover { border-color: #3a3f48; }
+.pill.on { border-color: var(--text); background: #23262c; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.dot.game { background: var(--game); } .dot.ss { background: var(--ss); } .dot.rt { background: var(--rt); } .dot.all { background: var(--all); }
+.viewer { position: relative; width: min(100%, calc((100vh - 230px) * 2.389)); margin: 0 auto; aspect-ratio: 3440 / 1440; background: #000; overflow: hidden; border-radius: 10px;
+  user-select: none; touch-action: none; cursor: ew-resize; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.viewer.zoomed { cursor: crosshair; }
+.layer { position: absolute; inset: 0; overflow: hidden; }
+.layer img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transform-origin: 50% 50%; will-change: transform; }
+.divider { position: absolute; top: 0; bottom: 0; width: 0; pointer-events: none; }
+.divider::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1.5px; width: 3px; background: #fff; box-shadow: 0 0 10px rgba(0,0,0,.6); }
+.handle { position: absolute; top: 50%; left: -22px; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 12px rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; color: #111; font-size: 18px; font-weight: 700; letter-spacing: -2px; }
+.tag { position: absolute; bottom: 16px; display: flex; align-items: center; gap: 8px; background: rgba(8,9,12,.78); padding: 7px 14px; border-radius: 999px;
+  font-weight: 600; font-size: 15px; pointer-events: none; backdrop-filter: blur(4px); transition: opacity .15s; }
+.tag.left { left: 16px; } .tag.right { right: 16px; }
+.tag.solo { left: 16px; right: auto; top: 16px; bottom: auto; }
+.loading { position: absolute; top: 14px; right: 16px; font-size: 12px; color: var(--muted); background: rgba(0,0,0,.6); padding: 3px 9px; border-radius: 6px; display: none; }
+.hint { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+kbd { background: var(--panel); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; font: 12px/1.6 Consolas, monospace; color: var(--text); }
+.scenes { display: flex; gap: 10px; overflow-x: auto; padding: 14px 0 6px; }
+.scene { flex: none; width: 176px; background: none; border: 0; padding: 0; cursor: pointer; color: var(--muted); font: inherit; font-size: 12.5px; text-align: left; }
+.scene img { width: 176px; height: 74px; object-fit: cover; display: block; border-radius: 7px; border: 2px solid transparent; opacity: .72; transition: opacity .15s; }
+.scene:hover img { opacity: 1; }
+.scene.on img { border-color: var(--accent); opacity: 1; }
+.scene.on { color: var(--text); }
+.scene div { margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+footer { color: #6c707a; font-size: 12px; padding: 0 24px 24px; max-width: 1900px; margin: 0 auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>DGI comparisons</h1>
+  <nav id="tabs"></nav>
+  <div class="brand"><a href="https://github.com/Kyp935/detroit-graphical-improvements">DGI &nbsp;|&nbsp; Detroit Graphical Improvements</a><a class="dl" href="https://www.nexusmods.com/detroitbecomehuman/mods/159">Download</a></div>
+</header>
+<main>
+  <p class="intro" id="intro"></p>
+  <div class="controls" id="controls"></div>
+  <div class="viewer" id="viewer">
+    <div class="layer" id="layerA"><img id="imgA" alt=""></div>
+    <div class="layer" id="layerB"><img id="imgB" alt=""></div>
+    <div class="divider" id="divider"><div class="handle">&#9664;&#9654;</div></div>
+    <div class="tag left" id="tagA"></div>
+    <div class="tag right" id="tagB"></div>
+    <div class="loading" id="loading">loading&hellip;</div>
+  </div>
+  <div class="hint" id="hint"></div>
+  <div class="scenes" id="scenes"></div>
+</main>
+<footer>Detroit: Become Human. Every comparison is the same frame with the camera and time frozen, captured in HDR at 3440x1440 and tone-mapped for SDR screens.
+  DGI is a free, unofficial mod: <a href="https://www.nexusmods.com/detroitbecomehuman/mods/159">download on Nexus Mods</a> or from <a href="https://github.com/Kyp935/detroit-graphical-improvements/releases/latest">GitHub Releases</a>.</footer>
+<script>
+const SCENES = {'04':'Autumn park','05':'Wet plaza','06':'Rainy night street','08':'Kara and Alice in the rain','10':'Eden Club outside','11':'Eden Club pods','12':'Eden Club stage','13':'Markus in the snow','16':'Stratford Tower escalator','17':'Stratford Tower from above','18':'Stratford Tower lobby','19':'Rainy street','20':'Flooded plaza','21':'Snowy park'};
+const STEPS = {'01':'Vanilla','02':'DGI look, effects off','03':'Screen-space GI','04':'Screen-space reflections','05':'Cubemap occlusion','06':'Coloured bounce','07':'Contact shadows','08':'Skin','09':'Depth of field','10':'Ray-traced reflections','11':'Ray-traced GI','12':'Ray-traced AO','13':'Ray-traced sun shadows','14':'All effects'};
+const TOPICS = [{id:'overview',title:'Vanilla vs DGI',blurb:'The game as it ships against DGI with every effect on, same frame. Drag the line, or press F to flip.',scenes:['13','11','16','17','05','12','20','21','18','19','04','06','08','10'],variants:[{step:'01',label:'Vanilla',kind:'game'},{step:'14',label:'DGI: all effects',kind:'all'}]},
+{id:'reflections',title:'Reflections',blurb:'Each picture has only that effect on. Game: the game\'s own screen-space reflections. DGI screen-space: sharper and steadier, with a cache for what leaves the screen. Ray traced: finds what the screen can\'t see.',scenes:['05','20','12','16','17','18','06'],variants:[{step:'02',label:'Game reflections',kind:'game'},{step:'04',label:'DGI screen-space',kind:'ss'},{step:'10',label:'DGI ray traced',kind:'rt'}]},
+{id:'gi',title:'Global illumination',blurb:'Light bouncing off walls, floors and signs onto everything around them. The game has none. Each picture has only that effect on.',scenes:['13','11','21','19','18','05'],variants:[{step:'02',label:'No GI (game)',kind:'game'},{step:'03',label:'DGI screen-space GI',kind:'ss'},{step:'11',label:'DGI ray-traced GI',kind:'rt'}]},
+{id:'ao',title:'Ambient occlusion',blurb:'The soft darkening where things meet and in tight spaces. Each picture has only that effect on. Subtle: zoom in and press F to flip.',scenes:['13','04','05','16','21'],variants:[{step:'02',label:'Game AO',kind:'game'},{step:'12',label:'DGI ray-traced AO',kind:'rt'},{step:'07',label:'DGI contact shadows',kind:'ss'},{step:'05',label:'DGI cubemap occlusion',kind:'ss'}]}];
+const FLIP = ['13','05','11','20'];
+const KIND = { '01': 'game', '02': 'game', '03': 'ss', '04': 'ss', '05': 'ss', '06': 'ss', '07': 'ss', '08': 'ss', '09': 'ss',
+               '10': 'rt', '11': 'rt', '12': 'rt', '13': 'rt', '14': 'all' };
+const $ = id => document.getElementById(id);
+const viewer = $('viewer'), imgA = $('imgA'), imgB = $('imgB'), layerB = $('layerB'), divider = $('divider');
+
+const state = { tab: 'overview', scene: {}, left: {}, right: {}, split: 0.5, zoom: 1, ox: 0.5, oy: 0.5,
+                flipStep: '01', play: null };
+
+function src(scene, step) { return 'img/s' + scene + '-' + step + '.jpg'; }
+function tagHtml(label, kind) { return '<span class="dot ' + kind + '"></span>' + label; }
+
+// Tabs
+const tabList = TOPICS.map(t => ({ id: t.id, title: t.title })).concat([{ id: 'flip', title: 'Every effect, one by one' }]);
+for (const t of tabList) {
+  const b = document.createElement('button');
+  b.textContent = t.title; b.dataset.id = t.id;
+  b.onclick = () => { setTab(t.id); };
+  $('tabs').appendChild(b);
+}
+function topic() { return TOPICS.find(t => t.id === state.tab); }
+
+function setTab(id) {
+  state.tab = id;
+  stopPlay();
+  for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.id === id);
+  const t = topic();
+  if (t) {
+    if (!state.scene[id]) state.scene[id] = t.scenes[0];
+    if (state.left[id] === undefined) { state.left[id] = 0; state.right[id] = id === 'ao' ? 1 : t.variants.length - 1; }
+    $('intro').textContent = t.blurb;
+    $('hint').innerHTML = 'Drag the line or click to move it &middot; <kbd>&larr;</kbd> <kbd>&rarr;</kbd> nudge &middot; <kbd>F</kbd> flip left / right &middot; ' +
+      'mouse wheel or <kbd>Z</kbd> zoom (move the mouse to look around) &middot; <kbd>Esc</kbd> reset';
+  } else {
+    if (!state.scene.flip) state.scene.flip = FLIP[0];
+    $('intro').textContent = 'The same frame with one effect at a time, the way the sweep took them: Vanilla, the DGI look with every effect off, each effect on its own, then everything together.';
+    $('hint').innerHTML = '<kbd>&larr;</kbd> <kbd>&rarr;</kbd> or <kbd>Space</kbd> step through &middot; <kbd>P</kbd> play &middot; mouse wheel or <kbd>Z</kbd> zoom &middot; <kbd>Esc</kbd> reset';
+  }
+  buildControls(); buildScenes(); render();
+}
+
+function buildControls() {
+  const c = $('controls'); c.innerHTML = '';
+  const t = topic();
+  if (t) {
+    for (const side of ['left', 'right']) {
+      const g = document.createElement('div'); g.className = 'group';
+      g.innerHTML = '<span>' + (side === 'left' ? 'Left' : 'Right') + '</span>';
+      t.variants.forEach((v, i) => {
+        const p = document.createElement('button');
+        p.className = 'pill' + (state[side][t.id] === i ? ' on' : '');
+        p.innerHTML = tagHtml(v.label, v.kind);
+        p.onclick = () => { state[side][t.id] = i; buildControls(); render(); };
+        g.appendChild(p);
+      });
+      c.appendChild(g);
+    }
+  } else {
+    const g = document.createElement('div'); g.className = 'steps';
+    for (const k of Object.keys(STEPS).sort()) {
+      const p = document.createElement('button');
+      p.className = 'pill' + (state.flipStep === k ? ' on' : '');
+      p.innerHTML = tagHtml(STEPS[k], KIND[k]);
+      p.onclick = () => { stopPlay(); state.flipStep = k; buildControls(); render(); };
+      g.appendChild(p);
+    }
+    const play = document.createElement('button');
+    play.className = 'pill' + (state.play ? ' on' : '');
+    play.textContent = state.play ? 'Pause' : 'Play';
+    play.onclick = togglePlay;
+    g.appendChild(play);
+    c.appendChild(g);
+  }
+}
+
+function buildScenes() {
+  const s = $('scenes'); s.innerHTML = '';
+  const t = topic();
+  const list = t ? t.scenes : FLIP;
+  for (const id of list) {
+    const b = document.createElement('button');
+    b.className = 'scene' + (state.scene[state.tab] === id ? ' on' : '');
+    b.innerHTML = '<img src="img/t' + id + '.jpg" alt=""><div>' + SCENES[id] + '</div>';
+    b.onclick = () => { state.scene[state.tab] = id; buildScenes(); render(); };
+    s.appendChild(b);
+  }
+}
+
+let pending = 0;
+function load(img, url) {
+  if (img.getAttribute('src') === url) return;
+  pending++; $('loading').style.display = 'block';
+  const pre = new Image();
+  pre.onload = pre.onerror = () => { img.src = url; if (--pending === 0) $('loading').style.display = 'none'; };
+  pre.src = url;
+}
+
+function render() {
+  const scene = state.scene[state.tab];
+  const t = topic();
+  if (t) {
+    const a = t.variants[state.left[t.id]], b = t.variants[state.right[t.id]];
+    load(imgA, src(scene, a.step)); load(imgB, src(scene, b.step));
+    $('tagA').innerHTML = tagHtml(a.label, a.kind); $('tagB').innerHTML = tagHtml(b.label, b.kind);
+    $('tagA').className = 'tag left'; $('tagB').style.display = '';
+    divider.style.display = ''; layerB.style.display = '';
+    viewer.style.cursor = '';
+    // preload the scene's other variants
+    for (const v of t.variants) new Image().src = src(scene, v.step);
+  } else {
+    load(imgA, src(scene, state.flipStep));
+    $('tagA').innerHTML = tagHtml(STEPS[state.flipStep], KIND[state.flipStep]);
+    $('tagA').className = 'tag solo'; $('tagB').style.display = 'none';
+    divider.style.display = 'none'; layerB.style.display = 'none';
+    viewer.style.cursor = 'default';
+    for (const k of Object.keys(STEPS)) new Image().src = src(scene, k);
+  }
+  applyView();
+}
+
+function applyView() {
+  const pct = state.split * 100;
+  layerB.style.clipPath = 'inset(0 0 0 ' + pct + '%)';
+  divider.style.left = pct + '%';
+  const tf = 'scale(' + state.zoom + ')';
+  const origin = (state.ox * 100) + '% ' + (state.oy * 100) + '%';
+  for (const im of [imgA, imgB]) { im.style.transform = tf; im.style.transformOrigin = origin; }
+  viewer.classList.toggle('zoomed', state.zoom > 1);
+  $('tagA').style.opacity = state.split < 0.12 ? 0 : 1;
+  $('tagB').style.opacity = state.split > 0.88 ? 0 : 1;
+}
+
+// Pointer: drag sets the line; when zoomed, moving the mouse looks around and dragging still moves the line.
+let dragging = false;
+function rel(e) { const r = viewer.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
+viewer.addEventListener('pointerdown', e => {
+  if (state.tab === 'flip') return;
+  dragging = true; viewer.setPointerCapture(e.pointerId);
+  state.split = Math.min(1, Math.max(0, rel(e)[0])); applyView();
+});
+viewer.addEventListener('pointermove', e => {
+  const [x, y] = rel(e);
+  if (dragging) state.split = Math.min(1, Math.max(0, x));
+  if (state.zoom > 1 && !dragging) { state.ox = Math.min(1, Math.max(0, x)); state.oy = Math.min(1, Math.max(0, y)); }
+  applyView();
+});
+viewer.addEventListener('pointerup', () => { dragging = false; });
+viewer.addEventListener('wheel', e => {
+  e.preventDefault();
+  const [x, y] = rel(e);
+  state.ox = x; state.oy = y;
+  state.zoom = Math.min(4, Math.max(1, state.zoom * (e.deltaY < 0 ? 1.25 : 0.8)));
+  if (state.zoom < 1.05) state.zoom = 1;
+  applyView();
+}, { passive: false });
+
+function stopPlay() { if (state.play) { clearInterval(state.play); state.play = null; } }
+function stepFlip(d) {
+  const keys = Object.keys(STEPS).sort();
+  const i = (keys.indexOf(state.flipStep) + d + keys.length) % keys.length;
+  state.flipStep = keys[i]; buildControls(); render();
+}
+function togglePlay() {
+  if (state.play) stopPlay(); else state.play = setInterval(() => stepFlip(1), 1800);
+  buildControls();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (state.tab === 'flip') {
+    if (k === 'arrowright' || k === ' ') { e.preventDefault(); stopPlay(); stepFlip(1); }
+    else if (k === 'arrowleft') { e.preventDefault(); stopPlay(); stepFlip(-1); }
+    else if (k === 'p') togglePlay();
+  } else {
+    if (k === 'arrowright') { state.split = Math.min(1, state.split + 0.05); applyView(); }
+    else if (k === 'arrowleft') { state.split = Math.max(0, state.split - 0.05); applyView(); }
+    else if (k === 'f') { state.split = state.split > 0.5 ? 0 : 1; applyView(); }
+  }
+  if (k === 'z') { state.zoom = state.zoom > 1 ? 1 : 2.5; applyView(); }
+  else if (k === 'escape') { state.zoom = 1; state.split = 0.5; state.ox = state.oy = 0.5; applyView(); }
+});
+
+setTab('overview');
+</script>
+</body>
+</html>
