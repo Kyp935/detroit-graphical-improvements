@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (coming in 1.0.2)
+## 1.0.2 (December 8, 2026)
 
 - Steam: the exe patch for resolution presets below 70% (launcher and Patch Detroit exe) now also works on the Steam version (Build 12158144), not only the Epic one. New; please report problems.
 - Launcher, Presets page: a suggested preset for your PC, picked from your graphics card's video memory (under 6 GB Performance, 6-8 GB Balanced, 10 GB or more Quality, Max for the strongest cards; one step lower on a 4K screen). Only a suggestion: nothing changes until you apply it.
@@ -12,7 +12,7 @@
 - Ray tracing (experimental): fixed RT sun shadows that were too dark and flickered around fences and hills, and the sky shows again in ray-traced reflections.
 - Launcher: its own icon and file details (company, product, description, version).
 - NVIDIA DLSS frame generation: ReShade.log now records video memory use, and how full the card was when frame generation stopped, to find why it can switch itself off on 8 GB cards.
-- Not in a download yet. Source: branch [`dgi-next`](https://github.com/Kyp935/renodx/tree/dgi-next).
+- Source: branch [`dgi-1.0.2`](https://github.com/Kyp935/renodx/tree/dgi-1.0.2).
 
 ## 1.0.1 (December 6, 2026)
 

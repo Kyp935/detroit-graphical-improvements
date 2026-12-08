@@ -8,7 +8,7 @@ A free graphics mod for **Detroit: Become Human** on PC. It adds DLSS / FSR upsc
   <a href="https://www.nexusmods.com/detroitbecomehuman/mods/159"><b>Download on Nexus Mods</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/Kyp935/detroit-graphical-improvements/releases/latest"><b>Download from GitHub Releases</b></a> &nbsp;·&nbsp;
   <a href="https://kyp935.github.io/detroit-graphical-improvements/"><b>Interactive comparisons</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/Kyp935/renodx/tree/dgi-1.0.1">Source code</a>
+  <a href="https://github.com/Kyp935/renodx/tree/dgi-1.0.2">Source code</a>
 </p>
 
 > **Requires ReShade 6.8 or newer with Full Add-On support** (Vulkan renderer) from [reshade.me](https://reshade.me). See [Installation](#installation).
@@ -133,7 +133,7 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## Source code
 
-The full source of each release is on its own branch of [Kyp935/renodx](https://github.com/Kyp935/renodx), for example [`dgi-1.0.1`](https://github.com/Kyp935/renodx/tree/dgi-1.0.1). Build steps are in `DGI-README.md` on that branch.
+The full source of each release is on its own branch of [Kyp935/renodx](https://github.com/Kyp935/renodx), for example [`dgi-1.0.2`](https://github.com/Kyp935/renodx/tree/dgi-1.0.2). Build steps are in `DGI-README.md` on that branch.
 
 ## Credits
 
