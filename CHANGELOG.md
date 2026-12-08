@@ -5,7 +5,8 @@
 - Steam: the exe patch for resolution presets below 70% (launcher and Patch Detroit exe) now also works on the Steam version (Build 12158144), not only the Epic one. New; please report problems.
 - Launcher, Presets page: a suggested preset for your PC, picked from your graphics card's video memory (under 6 GB Performance, 6-8 GB Balanced, 10 GB or more Quality, Max for the strongest cards; one step lower on a 4K screen). Only a suggestion: nothing changes until you apply it.
 - Launcher, Game page: "Make bug report" saves one zip on your desktop with ReShade.log, your mod and game settings and recent crash files, ready to attach to a bug report. Nothing is sent anywhere.
-- Launcher: a note on the Ray Tracing and Upscaling pages when ray tracing and frame generation are both on with less than 10 GB of video memory (frame generation can run out of memory in long sessions and switch itself off).
+- Launcher: a note on the Ray Tracing and Upscaling pages when ray tracing and frame generation are both on with less than 10 GB of video memory (frame generation can run short of memory in long sessions and pause).
+- Frame generation (AMD and NVIDIA): after running short of video memory it now pauses and comes back by itself once memory is free again, instead of staying off until the game restarts.
 - Launcher: its own icon and file details (company, product, description, version).
 - NVIDIA DLSS frame generation: ReShade.log now records video memory use, and how full the card was when frame generation stopped, to find why it can switch itself off on 8 GB cards.
 - Not in a download yet. Source: branch [`dgi-next`](https://github.com/Kyp935/renodx/tree/dgi-next).
