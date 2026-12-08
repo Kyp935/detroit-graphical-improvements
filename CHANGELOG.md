@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (coming in the next version)
+
+- Launcher and Patch Detroit exe: the exe patch for resolution presets below 70% now also works on the Steam version (Build 12158144), not only the Epic one. Not in a download yet. Source: branch [`dgi-next`](https://github.com/Kyp935/renodx/tree/dgi-next).
+
 ## 1.0.1 (December 6, 2026)
 
 - Fixed: Clean and Cinematic depth of field blurred the background while walking around. They now blur only where the game itself does (cutscenes and focus moments).
