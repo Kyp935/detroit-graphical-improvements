@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.3 (December 13, 2026)
+
+- NVIDIA multi frame generation: "DLSS Frame Generation Multiplier" from 2x to 6x, changes live (2x by default, as before).
+- MFG Unlocker: DGI can load your own `MFGUnlocker.dll` for multi frame generation on cards that need it (Off by default; not included with DGI).
+- DLSS upscaling now starts NVIDIA's NGX on the game's own graphics card handle (falls back to the old way if needed). Fixes a crash with MFG Unlocker and DLSS upscaling.
+- Camera cuts: upscaling, global illumination, contact shadows and frame generation now reset exactly when the game resets its own anti-aliasing. The "Reset at camera cuts" option is gone.
+- Global illumination: the noise filter uses 2 passes instead of 4 (about 1.5 ms faster, no visible difference measured) and the methods share one set of working images (about 340 MB less video memory).
+- Contact shadows: steadier (shadow maps taken from the right frame, frame-number rules instead of timing windows, the Flicker Filter no longer rate-limited); fixed a crash when leaving a level and a race with the glass layer.
+- Reflections: new Early Exit option (about 1.5 ms faster, Off by default); Cubemap Occlusion uses a fixed noise pattern and 12 steps, so it flickers less.
+- Night Vision look: steadier exposure (the matched frame's own exposure, with a guard).
+- Frame generation: turns off cleanly after a Streamline failure; while paused it checks video memory once a second.
+- Ray tracing (experimental): reflection materials reworked (failed material lookups about 14% -> 2.5%, which removes most popping), texture detail chosen by a full ray cone, sun shadows on the current frame's scene, a memory budget that leaves room for frame generation, fewer Wider Culling flickers, Lamp Views ignore mirrored cameras; new Glass Reflections (experimental: windows and glass get ray-traced reflections; some angles can still lose them), Material Shine and Soft Sun Shadows options (all Off by default).
+- Launcher: every in-game player option now also has a place in the launcher (DLSS Frame Generation Multiplier, MFG Unlocker, Early Exit and the ray-tracing reflection options, Glass Reflections included).
+- Launcher: installs are all-or-nothing (rolled back if a step fails), steadier settings saving, safer exe restore and uninstall, bug reports zipped in the background and listing the new frame generation settings.
+- Steam version (Build 12158144): the parts that worked only on the Epic version now also work on Steam: the Ultrawide menu crash fix, the longer jitter pattern for upscaling, the game's own frame number (steadier contact shadows and reflection cache), and Wider Culling (ray tracing). New on Steam; please report problems.
+- The add-on files carry version 1.0.3.0 and build reproducibly.
+- Source: branch [`dgi-1.0.3`](https://github.com/Kyp935/renodx/tree/dgi-1.0.3).
+
 ## 1.0.2 (December 8, 2026)
 
 - Steam: the exe patch for resolution presets below 70% (launcher and Patch Detroit exe) now also works on the Steam version (Build 12158144), not only the Epic one. New; please report problems.
