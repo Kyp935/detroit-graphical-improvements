@@ -133,7 +133,24 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## Source code
 
+The launcher's source is in [`launcher`](launcher) in this repository: the new launcher, which comes with the next release. GitHub [builds it](https://github.com/Kyp935/detroit-graphical-improvements/actions/workflows/launcher.yml) from there. The launcher of 1.0.3 is in [`tools/detroit-launcher`](https://github.com/Kyp935/renodx/tree/dgi-1.0.3/tools/detroit-launcher) of the 1.0.3 source.
+
 The full source of each release is on its own branch of [Kyp935/renodx](https://github.com/Kyp935/renodx), for example [`dgi-1.0.3`](https://github.com/Kyp935/renodx/tree/dgi-1.0.3). Build steps are in `DGI-README.md` on that branch.
+
+The MIT licence in this repository covers the launcher's source. Detroit: Become Human and the images of it belong to their owners.
+
+## Code signing policy
+
+Releases are not signed yet. The plan: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [Kyp935](https://github.com/Kyp935)
+- Approvers: [Kyp935](https://github.com/Kyp935)
+
+Only `Detroit DGI Launcher.exe` will be signed. GitHub Actions builds it from [`launcher`](launcher) with [this workflow](.github/workflows/launcher.yml), and every signing is approved by hand.
+
+**Privacy:** this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
+**What it changes on your PC:** the launcher copies the mod's files into the game folder and writes the mod's and the game's settings. It can also lower the 70% render-scale minimum in the game's exe, after saving the original as `DetroitBecomeHuman_orig.exe`. "Uninstall mod" removes the mod's files and restores the original exe.
 
 ## Credits
 
