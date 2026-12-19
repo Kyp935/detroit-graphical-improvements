@@ -7,7 +7,8 @@ $here = $PSScriptRoot; $build = "$here\build"
 New-Item -ItemType Directory -Force $build, (Split-Path $Out) | Out-Null
 & "$here\make-engine.ps1" -Source "$here\..\Launcher.cs" -Out "$build\Engine.cs"
 # One kind of line end, whatever git or an editor made of the files: texts over several lines go into the exe with theirs.
-Remove-Item "$build\src" -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force "$build\src" | Out-Null
+if (Test-Path "$build\src") { Remove-Item "$build\src" -Recurse -Force }   # an old file left here would be compiled in
+New-Item -ItemType Directory -Force "$build\src" | Out-Null
 $utf8 = New-Object Text.UTF8Encoding($true)
 foreach ($f in @(Get-Item "$build\Engine.cs") + @(Get-ChildItem "$here\src\*.cs")) { [IO.File]::WriteAllText("$build\src\$($f.Name)", [IO.File]::ReadAllText($f.FullName).Replace("`r`n", "`n"), $utf8) }
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -16,6 +17,7 @@ if (-not $csc) { throw 'No C# compiler: install Visual Studio Build Tools 2022 o
 $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $refs = 'mscorlib', 'System', 'System.Core', 'System.Drawing', 'System.Windows.Forms', 'System.Web.Extensions', 'System.Xaml', 'System.IO.Compression' | ForEach-Object { "$fw\$_.dll" }
 $refs += 'WindowsBase', 'PresentationCore', 'PresentationFramework', 'UIAutomationProvider', 'UIAutomationTypes' | ForEach-Object { "$fw\WPF\$_.dll" }
+Write-Host "Compiler: $((Get-Item $csc).VersionInfo.ProductVersion)"
 $common = @('/nologo', '/noconfig', '/nostdlib+', '/deterministic+', '/debug-', '/optimize+', '/langversion:7.3', '/nowarn:0169,0414,0649', '/codepage:65001')
 $common += $refs | ForEach-Object { "/reference:$_" }
 $common += @(Get-ChildItem "$build\src\*.cs" | Sort-Object Name | ForEach-Object FullName)

@@ -47,7 +47,7 @@ namespace DbhLauncher
             Console.OutputEncoding = System.Text.Encoding.UTF8;
             if (a.Length > 1 && a[0] == "icon") { Ui.Set(1, 0); SaveIcon(a[1]); return 0; }
             new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            if (a.Length > 0 && a[0] == "pack") { try { Pack.Load(); Console.WriteLine("loaded " + Pack.Version); return 0; } catch (PackException e) { Console.WriteLine(e.Message.Replace('\n', ' ')); return 3; } }
+            if (a.Length > 0 && a[0] == "pack") { try { Pack.Load(); var e0 = new MainForm(); e0.AddExtras(); new Data(e0); Console.WriteLine("loaded " + Pack.Version); return 0; } catch (PackException e) { Console.WriteLine(e.Message.Replace('\n', ' ')); return 3; } }
             Pack.Load();
             var asked = new List<string>(); AskBox.TestAnswer = delegate(string t, string yes) { asked.Add(t); return true; };
             var eng = new MainForm(); eng.StartHidden();
@@ -86,10 +86,10 @@ namespace DbhLauncher
                     if (ch != null && !i.IsSwitch && i.Id != "gres") Console.WriteLine("  " + i.Id + ": " + string.Join(" / ", d.Names(i)) + "  =  " + string.Join(" / ", ch.Names));
                 }
             // 2. the built-in presets say the same as the engine's
-            foreach (string n in Shell.PresetValues.Keys)
+            foreach (string n in Pack.Presets.Keys)
             {
                 w.UsePreset(n, null, null); Ok(eng.Matching() == n, "preset " + n + " not in use after applying: " + eng.Matching());
-                foreach (SetPage p in d.Pages) foreach (Item i in p.Items) if (Array.IndexOf(new[] { "up", "scale", "gi", "giq", "gires", "gim", "refl", "rays", "rst", "ao", "aoq", "aom" }, i.Id) >= 0) Ok(d.Value(i) == w.BaseOf(i), n + " " + i.Id + ": " + d.Value(i) + ", expected " + w.BaseOf(i));
+                foreach (SetPage p in d.Pages) foreach (Item i in p.Items) if (Pack.Presets[n].Shown.ContainsKey(i.Id)) Ok(d.Value(i) == w.BaseOf(i), n + " " + i.Id + ": " + d.Value(i) + ", expected " + w.BaseOf(i));
             }
             }
             if (values) {
@@ -130,6 +130,22 @@ namespace DbhLauncher
                     Ok(eng.Matching() != "Default", t[0] + " changed: not the Default preset"); w.UsePreset("Default", null, null); Ok(d.Value(i) == def && eng.Matching() == "Default", t[0] + " back with the Default preset");
                     w.Set(i, other); eng.SavePresetAs("Extra"); w.UsePreset("Default", null, null); w.UsePreset("Extra", null, null); Ok(d.Value(i) == other, t[0] + " in an own preset"); eng.RemovePreset("Extra"); w.UsePreset("Default", null, null);
                 }
+                // outside the presets: saved, but neither Default nor an own preset changes or holds it
+                Item op = d.Find("xopt"); w.Set(op, 1); Ok(Array.IndexOf(File.ReadAllLines(file), "DgiTestOpt=1") >= 0, "xopt is saved"); Ok(eng.Matching() == "Default", "xopt does not count for presets: " + eng.Matching());
+                w.UsePreset("Default", null, null); Ok(d.Value(op) == 1, "xopt stays with the Default preset"); Ok(!eng.Now().ContainsKey("DgiTestOpt"), "xopt is not in own presets");
+                // a value in ReShade.ini that is none of the choices is the default
+                foreach (string[] t in new[] { new[] { "99", "1" }, new[] { "-1", "1" }, new[] { "1.6", "1" }, new[] { "abc", "1" }, new[] { "1,5", "1" }, new[] { "2.0", "2" }, new[] { "NaN", "1" }, new[] { "0", "0" } })
+                {
+                    string[] lines = File.ReadAllLines(file); for (int k = 0; k < lines.Length; k++) if (lines[k].StartsWith("DgiTestSeg=")) lines[k] = "DgiTestSeg=" + t[0];
+                    string keep = File.ReadAllText(file); File.WriteAllLines(file, lines); var two = new MainForm(); two.StartHidden(); Ok(MainForm.Read(two.Ctl("ini:DgiTestSeg")).ToString() == t[1], "DgiTestSeg=" + t[0] + " reads " + MainForm.Read(two.Ctl("ini:DgiTestSeg"))); two.Dispose(); File.WriteAllText(file, keep);
+                }
+                // Uncap FPS is not part of the Default preset
+                w.Set(d.Find("uncap"), 1); w.UsePreset("Max", null, null); w.UsePreset("Default", null, null); Ok(d.Value("uncap") == 1 && eng.Matching() == "Default", "Uncap FPS stays with the Default preset");
+                // Undo never reaches another game folder
+                string a1 = eng.GameFolder, b1 = Path.Combine(Path.GetDirectoryName(a1), "game2"); Directory.CreateDirectory(b1); foreach (string n in Directory.GetFiles(a1)) File.Copy(n, Path.Combine(b1, Path.GetFileName(n)), true);
+                w.Set(d.Find("xseg"), 0); Ok(w.CanUndo, "Undo is offered after a change");
+                var go = typeof(MainForm).GetMethod("SetGameFolder", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic); go.Invoke(eng, new object[] { b1 }); w.Refresh();
+                Ok(!w.CanUndo, "no Undo after choosing another game folder"); string f2 = File.ReadAllText(Path.Combine(b1, "ReShade.ini")); w.Undo(); Ok(File.ReadAllText(Path.Combine(b1, "ReShade.ini")) == f2, "Undo wrote into the other game folder"); go.Invoke(eng, new object[] { a1 });
                 bool h2, l2; w.Set(d.Find("rt"), 0); Ok(w.Wait(d.Find("xseg"), out h2, out l2) != "", "waits for ray tracing"); w.Set(d.Find("rt"), 1); Ok(w.Wait(d.Find("xseg"), out h2, out l2) == "", "free with ray tracing on");
             }
             if (values && pages != "") return;

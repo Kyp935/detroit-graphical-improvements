@@ -252,7 +252,7 @@ namespace DbhLauncher
             bool needsPatch = chkUpscale.Checked && cmbScale.SelectedIndex >= 2;
             if (b.Contains("updated mod build"))
             {
-                s.Tone = Tone.Attention; s.Title = "Newer mod files are ready to install"; s.Sub = "The game folder has older ones than this launcher."; s.Fix = "Install"; s.FixGo = Install;
+                s.Tone = Tone.Attention; s.Title = "Mod files are ready to install"; s.Sub = "The game folder has another version than this launcher."; s.Fix = "Install"; s.FixGo = Install;
             }
             else if (needsPatch && GetExeState() == ExeState.Unsupported)
             {

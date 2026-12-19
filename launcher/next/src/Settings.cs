@@ -26,15 +26,11 @@ namespace DbhLauncher
 
         public void SetAll(bool on) { showAll = on; Keep("AllSettings", on ? "1" : "0"); }
 
-        // What the built-in presets set (PresetStore.BuiltInValues): after a preset, "changed" means changed since that preset.
-        static readonly string[] PresetIds = { "up", "scale", "gi", "giq", "gires", "gim", "refl", "rays", "rst", "ao", "aoq", "aom" };
-        public static readonly Dictionary<string, double[]> PresetValues = new Dictionary<string, double[]> {
-            { "Performance", new double[] { 1, 1, 1, 0, 1, 0, 1, 1, 64, 1, 0, 0 } }, { "Balanced", new double[] { 1, 2, 1, 1, 0, 0, 1, 2, 80, 1, 1, 0 } },
-            { "Quality", new double[] { 1, 3, 1, 2, 0, 0, 1, 2, 96, 1, 2, 0 } }, { "Max", new double[] { 1, 4, 1, 3, 0, 1, 1, 4, 128, 1, 3, 2 } } };
+        // After a built-in preset (data\presets.json), "changed" means changed since that preset.
         public double BaseOf(Item i)
         {
-            int n = Array.IndexOf(PresetIds, i.Id); double[] p;
-            if (n >= 0 && PresetValues.TryGetValue(lastPreset, out p)) return p[n];
+            Pack.Preset p; double v;
+            if (Pack.Presets.TryGetValue(lastPreset, out p) && p.Shown.TryGetValue(i.Id, out v)) return v;
             if (i.Levels != null) return i.Base;
             return i.C == null ? double.NaN : Data.ToShown(i, Eng.DefaultOf(i.C));
         }

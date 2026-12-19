@@ -26,14 +26,7 @@ namespace DbhLauncher
         string PresetWords(string n)
         {
             if (n == Eng.Suggested) return "Suggested for your PC";
-            switch (n)
-            {
-                case "Performance": return "Highest frame rate";
-                case "Balanced": return "Good picture, good fps";
-                case "Quality": return "Sharper, costs more";
-                case "Max": return "For high-end GPUs";
-                default: return "DGI’s effects off";
-            }
+            Pack.Preset p; return Pack.Presets.TryGetValue(n, out p) ? p.Words : "DGI’s effects off";
         }
 
         // A dark skyline washed in the accent colour behind the name, then three scenes cut at a slant.
@@ -297,21 +290,29 @@ namespace DbhLauncher
         Topic[] Topics()
         {
             if (topics != null) return topics;
-            return topics = new[] {
-                new Topic { Name = "Low frame rate", Words = "slow fps lag stutter performance runs slowly", Text = "Ray tracing costs the most, then global illumination and reflections. Try the Performance preset with ray tracing off.",
-                    Btns = new[] { "Use Performance, RT off" }, Go = new Action[] { delegate { UsePreset("Performance", "Saved: Performance preset, ray tracing off.", delegate { MainForm.Write(D.Find("rt").C, 0); }); } } },
-                new Topic { Name = "Blurry picture", Words = "blur soft unsharp", Text = "The render scale is low. Use a higher quality preset, or add some sharpening.",
-                    Btns = new[] { "Use the Quality preset", "Open the upscaling settings" }, Go = new Action[] { delegate { UsePreset("Quality", null, null); }, delegate { sel["speed"] = "scale"; Go("speed"); } } },
-                new Topic { Name = "Washed-out or overexposed colours", Words = "hdr pale bright grey", Text = "Something else may be converting the picture to HDR as well. Turn off Auto HDR in Windows and RTX HDR in the NVIDIA app.",
-                    Btns = new[] { "Open Windows display settings" }, Go = new Action[] { delegate { Browser("ms-settings:display"); } } },
-                new Topic { Name = "HDR does not turn on", Words = "sdr window borderless fullscreen", Text = "Windowed mode is SDR only. HDR and frame generation need full screen or borderless.",
-                    Btns = new[] { "Switch to borderless" }, Go = new Action[] { delegate { Set(D.Find("gdisp"), 1); } } },
-                new Topic { Name = "No visible change in the game", Words = "nothing happens not working missing", Text = "After the first install, start the game once, quit at the main menu and start it again. If the game was updated since, reinstall the mod files.",
-                    Btns = new[] { "Reinstall mod files" }, Go = new Action[] { delegate { Eng.Install(); Refresh(); } } },
-                new Topic { Name = "Ghosting in motion", Words = "ghost trail smear", Text = "Frame generation works best from about 60 fps rendered; below that, turn it off. NVIDIA Smooth Motion must be off too.",
-                    Btns = new[] { "Turn frame generation off" }, Go = new Action[] { delegate { Set(D.Find("fg"), 0); } } },
-                new Topic { Name = "Crashes", Words = "crash freeze close", Text = "Make a bug report: one zip on your desktop with ReShade.log, your settings and recent crash files. Attach it on Nexus, GitHub or Discord.",
-                    Btns = new[] { "Make bug report" }, Go = new Action[] { delegate { Eng.BugReport(); } } } };
+            var l = new List<Topic>();
+            foreach (var d in Pack.Topics)
+            {
+                var t = new Topic { Name = (string)d["name"], Words = (string)d["words"], Text = (string)d["text"] }; var b = new List<string>(); var g = new List<Action>();
+                foreach (object o in (System.Collections.IEnumerable)d["btns"]) { var x = (object[])o; b.Add((string)x[0]); g.Add(TopicAction((string)x[1])); }
+                t.Btns = b.ToArray(); t.Go = g.ToArray(); l.Add(t);
+            }
+            return topics = l.ToArray();
+        }
+        // What a button in data\topics.json can do (Pack.Actions has the same names), or "page:<id>" to open a page.
+        Action TopicAction(string a)
+        {
+            switch (a)
+            {
+                case "performance": return delegate { UsePreset("Performance", "Saved: Performance preset, ray tracing off.", delegate { MainForm.Write(D.Find("rt").C, 0); }); };
+                case "quality": return delegate { UsePreset("Quality", null, null); };
+                case "display": return delegate { Browser("ms-settings:display"); };
+                case "borderless": return delegate { Set(D.Find("gdisp"), 1); };
+                case "install": return delegate { Eng.Install(); Refresh(); };
+                case "fgoff": return delegate { Set(D.Find("fg"), 0); };
+                case "report": return delegate { Eng.BugReport(); };
+                default: string page = a.Substring(5); return delegate { if (page == "speed") sel["speed"] = "scale"; Go(page); };
+            }
         }
 
         void BuildHelp()

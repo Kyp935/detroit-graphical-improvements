@@ -148,13 +148,17 @@ namespace DbhLauncher
         {
             if (!Eng.AnyDifferent(before)) { undo = null; said = ""; }
             else if (!Eng.HasGame) { undo = null; said = "Not saved: choose the game folder first."; }
-            else { undo = before; undoPreset = preset; said = text; }
+            else { undo = before; undoPreset = preset; undoLoads = Eng.Loads; said = text; }
             Refresh();
         }
+        // Undo is only for the settings as they were loaded then: not after another game folder was chosen or ReShade.ini changed outside.
+        int undoLoads;
+        void DropOldUndo() { if (undo != null && undoLoads != Eng.Loads) { undo = null; said = ""; } }
+        public bool CanUndo { get { DropOldUndo(); return undo != null; } }
         void Tell(string text) { undo = null; said = text; Refresh(); }
         public void Undo()
         {
-            Dictionary<WF.Control, double> u = undo; undo = null; if (u == null) return;
+            DropOldUndo(); Dictionary<WF.Control, double> u = undo; undo = null; if (u == null) return;
             SetLastPreset(undoPreset); Eng.Restore(u); said = "Undone."; Refresh();
         }
         void SetLastPreset(string n) { lastPreset = n; Keep("LastPreset", n); }
@@ -261,7 +265,7 @@ namespace DbhLauncher
         // ---- the bar at the bottom: a ring in the accent colour when all is well, a sign in it for attention, a triangle for a problem
         void BuildFooter()
         {
-            Status st = Eng.State();
+            Status st = Eng.State(); DropOldUndo();
             bool setup = PageId == "setup", bad = st.Tone == Tone.Problem, warn = st.Tone == Tone.Attention;
             if (setup)
             {

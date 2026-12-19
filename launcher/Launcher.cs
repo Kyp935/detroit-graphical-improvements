@@ -21,7 +21,7 @@ using Microsoft.Win32;
 [assembly: AssemblyVersion("1.0.4.0")]
 // The exe's Windows version info (Properties > Details). A bare unsigned exe looks like many malware samples to
 // virus scanners' machine-learning checks (Nexus quarantined 1.0.1 for such hits), so it says what it is (Dec 7 2026).
-// Keep AssemblyFileVersion and AssemblyInformationalVersion equal to AssemblyVersion at each release.
+// The launcher's own version, raised only when its code changes, not at each DGI release: the same exe ships again (Dec 19 2026).
 [assembly: AssemblyFileVersion("1.0.4.0")]
 [assembly: AssemblyInformationalVersion("1.0.4")]
 [assembly: AssemblyProduct("DGI - Detroit Graphical Improvements")]
@@ -4274,7 +4274,7 @@ namespace DbhLauncher
                 int keepFgMethod = cmbFgMethod.SelectedIndex;
                 int keepFgMultiplier = cmbFgMultiplier.SelectedIndex;  // Dec 13 2026 review: display settings too
                 int keepMfgUnlocker = cmbMfgUnlocker.SelectedIndex;
-                bool keepFrameLimit = chkFrameLimit.Checked;
+                bool keepFrameLimit = chkFrameLimit.Checked, keepUncap = chkUncap.Checked;   // Dec 19 2026: Uncap FPS too
                 decimal keepFrameLimitFps = numFrameLimit.Value;
                 decimal keepFrameLimitBackground = numFrameLimitBackground.Value;
                 ResetControlsToDefaults();
@@ -4282,7 +4282,7 @@ namespace DbhLauncher
                 SelectIndex(cmbFgMethod, keepFgMethod);
                 SelectIndex(cmbFgMultiplier, keepFgMultiplier);
                 SelectIndex(cmbMfgUnlocker, keepMfgUnlocker);
-                chkFrameLimit.Checked = keepFrameLimit;
+                chkFrameLimit.Checked = keepFrameLimit; chkUncap.Checked = keepUncap;
                 numFrameLimit.Value = keepFrameLimitFps;
                 numFrameLimitBackground.Value = keepFrameLimitBackground;
                 loading = false;

@@ -53,6 +53,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.sign && github.ref == 'refs/heads/main'
     needs: build
     runs-on: windows-latest
+    environment: signing   # its own approval, and the token's place
     timeout-minutes: 90
     steps:
       - name: Sign with SignPath (waits up to an hour for the approval)
@@ -75,6 +76,7 @@ jobs:
           $exe = 'signed/Detroit DGI Launcher.exe'
           $signature = Get-AuthenticodeSignature -LiteralPath $exe
           if ($signature.Status -ne 'Valid') { throw "Signature: $($signature.Status) $($signature.StatusMessage)" }
+          if ($signature.SignerCertificate.Subject -notmatch 'CN="?SignPath Foundation') { throw "Signed by someone else: $($signature.SignerCertificate.Subject)" }
           "Signed by $($signature.SignerCertificate.Subject)" >> $env:GITHUB_STEP_SUMMARY
           "SHA-256 (signed) $((Get-FileHash -LiteralPath $exe).Hash)" >> $env:GITHUB_STEP_SUMMARY
 

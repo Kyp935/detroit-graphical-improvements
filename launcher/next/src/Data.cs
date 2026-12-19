@@ -64,7 +64,7 @@ namespace DbhLauncher
                         foreach (object o in (IEnumerable)d["levels"]) { var l = new Dictionary<string, double>(); foreach (var kv in (Dictionary<string, object>)o) l[kv.Key] = Convert.ToDouble(kv.Value, CultureInfo.InvariantCulture); it.Levels.Add(l); }
                     }
                     if (d.ContainsKey("ini")) it.Key = "ini:" + Str(d, "ini");
-                    if (it.Key != "") { it.C = eng.Ctl(it.Key); if (it.C == null) throw new InvalidOperationException("No control for " + it.Id + " (" + it.Key + ")"); }
+                    if (it.Key != "") { it.C = eng.Ctl(it.Key); if (it.C == null || (it.Kind == "seg" || it.Kind == "big") && !(it.C is Choice) || it.Kind == "num" && !(it.C is NumBox) || it.Kind == "sw" && !(it.C is WF.CheckBox || it.C is Choice)) throw Pack.Wrong(p.Id + "/" + it.Id + " does not fit this launcher"); }
                     p.Items.Add(it);
                 }
                 Pages.Add(p);
