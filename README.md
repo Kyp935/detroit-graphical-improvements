@@ -174,6 +174,7 @@ Only `Detroit DGI Launcher.exe` will be signed. GitHub Actions builds it from [`
 - **Mirko Salm (TinyTexel)**: GT-VBGI reference the GI core is adapted from (MIT option).
 - **bjornornorn**: GT-VBAO thickness heuristic, adapted for occluder thickness (MIT option).
 - Visibility-bitmask method: Therrien, Levesque and Gilet, "Screen Space Indirect Lighting with Visibility Bitmask".
+- **Muhammad A. Moniem**: [Behind the Pretty Frames: Detroit Become Human](https://mamoniem.com/behind-the-pretty-frames-detroit-become-human/), a frame breakdown of the game, used as background research for the ray tracing.
 
 ## Licence
 
