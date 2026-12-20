@@ -2,10 +2,9 @@
 
 # DGI - Detroit Graphical Improvements
 
-A free graphics mod for **Detroit: Become Human** on PC. It adds DLSS / FSR upscaling, HDR, ultrawide, better reflections and ambient occlusion, global illumination, contact shadows, frame generation and experimental ray tracing. Everything is set up in one launcher, and **every new effect starts Off**: turn on what you like, or pick a built-in preset (Quality, Balanced, Performance, Max).
+A free graphics mod for **Detroit: Become Human** on PC. It adds DLSS / FSR upscaling, HDR, ultrawide, better reflections and ambient occlusion, global illumination, contact shadows, frame generation and experimental ray tracing. Everything is set up in one launcher, and **new effects start Off** (except depth of field, which always uses one of DGI's two styles): turn on what you like, or pick a built-in preset (Quality, Balanced, Performance, Max).
 
 <p align="center">
-  <a href="https://www.nexusmods.com/detroitbecomehuman/mods/159"><b>Download on Nexus Mods</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/Kyp935/detroit-graphical-improvements/releases/latest"><b>Download from GitHub Releases</b></a> &nbsp;·&nbsp;
   <a href="https://kyp935.github.io/detroit-graphical-improvements/"><b>Interactive comparisons</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/Kyp935/renodx/tree/dgi-1.0.4">Source code</a>
@@ -20,7 +19,7 @@ This is an unofficial, community-made mod built on top of [decoded-brain's Detro
 ## Main features
 
 - **Upscaling:** DLSS (RTX cards) or AMD FSR 3.1 (any GPU) in place of the game's TAA, from Native AA down to Ultra Performance. DLSS 5 Neural Rendering is supported. The launcher patches the exe (Epic, and Steam Build 12158144) so render scales below the game's 70% minimum work.
-- **Frame rate:** uncap FPS, a frame limit (with an optional cap while alt-tabbed), and **frame generation** (experimental, Off by default): AMD FSR on any GPU, or NVIDIA DLSS on RTX 40 / 50 cards (needs NVIDIA's Streamline files, see [Requirements](#requirements)).
+- **Frame rate:** uncap FPS, a frame limit (with an optional cap while alt-tabbed), and **frame generation** (experimental, Off by default): AMD FSR on any GPU, or NVIDIA DLSS on RTX 40 / 50 cards (needs NVIDIA's Streamline files, see [Requirements](#requirements)). NVIDIA multi frame generation goes from 2x to 6x: above 2x needs an RTX 50 card, or your own copy of MFG Unlocker on an RTX 40 card (not included).
 - **Reflections:** the game's SSR is replaced with AMD FidelityFX SSSR (stochastic screen-space reflections), with the AMD FidelityFX reflection denoiser and an optional reflection cache. Cubemap occlusion stops the game's baked reflections glowing under cars, feet and furniture.
 - **Ambient occlusion:** the game's AO is replaced with Intel XeGTAO, CORTAO or GT-VBAO, with a temporal filter and optional coloured bounce (creases in light surfaces keep their colour instead of going grey).
 - **Global illumination:** adds screen-space GI, which the game does not have, using the game's own material colours. Three methods (Visibility Bitmask, GT-VBGI, CORTAO), so you can choose between quality and performance.
@@ -30,7 +29,7 @@ This is an unofficial, community-made mod built on top of [decoded-brain's Detro
 - **HDR:** HDR10 output through RenoDX, with tone mapping, peak-brightness handling and HDR-aware UI brightness. Colour grading, bloom and film grain controls, four colour looks (Film Print, Natural, Night Vision, Halation) and motion blur settings. The tone mapper, colour sliders and looks also work in SDR.
 - **Ultrawide:** automatic support for displays wider than 16:9 (for example 3440x1440), with the HUD and text kept aligned and centred. Works on Steam and Epic copies.
 - **Beyond Ultra** (experimental): larger shadow maps, longer model detail distance, more texture memory and finer volumetric lighting than the game's own Ultra.
-- **Ray tracing** (experimental, Off by default): ray-traced reflections that can show what is off screen, plus ray-traced sun shadows, ambient occlusion and bounce light. Needs an NVIDIA RTX 20 series / AMD RX 6000 or newer card, and costs a lot (roughly 5-15 ms per frame, up to about 1 GB of video memory). Ray Tracing Mode: Quality traces every shiny surface; Performance traces only the surfaces the game marks as reflective and costs far less.
+- **Ray tracing** (experimental, Off by default): ray-traced reflections that can show what is off screen, plus ray-traced sun shadows, ambient occlusion and bounce light. Needs an NVIDIA RTX 20 series / AMD RX 6000 or newer card, and costs a lot of speed and up to about 1 GB of video memory. Ray Tracing Mode: Quality traces every shiny surface; Performance traces only the surfaces the game marks as reflective and costs far less. In one test scene the reflections alone took 8.3 ms per frame in Quality and 1.4 ms in Performance on an RTX 4060 (3440x1440), and 30.1 and 5.9 ms on an RX 6750 XT (4K).
 - **Compare:** a Mod / Vanilla key, a comparison screenshot key (one press saves both) and a split view.
 
 ## Why these methods?
@@ -82,7 +81,7 @@ Everything is set in the **Detroit DGI Launcher**: upscaling, frame rate, every 
 
 ## Download
 
-The same zip is on [Nexus Mods](https://www.nexusmods.com/detroitbecomehuman/mods/159) and on [GitHub Releases](https://github.com/Kyp935/detroit-graphical-improvements/releases/latest). Each GitHub release lists the zip's SHA-256, so you can check your copy.
+Get the newest version from [GitHub Releases](https://github.com/Kyp935/detroit-graphical-improvements/releases/latest). Each release lists the zip's SHA-256, so you can check your copy. The [Nexus Mods page](https://www.nexusmods.com/detroitbecomehuman/mods/159) still has version 1.0.1; newer versions are only on GitHub for now.
 
 ### Files in the download
 
