@@ -66,7 +66,7 @@ namespace DbhLauncher
             Activated += delegate { if (closing) return; Eng.Refresh2(); Refresh(); };
             PreviewKeyDown += OnKeys;
             string state = "";
-            watch.Tick += delegate { Status s = Eng.State(); string k = s.Title + s.Fix; if (k != state) { state = k; Refresh(); } };
+            watch.Tick += delegate { Status s = Eng.State(); string k = s.Title + s.Fix; if (k != state) { state = k; Eng.Refresh2(); Refresh(); } };   // also when the game closed behind this window
             watch.Start();
             Eng.FormClosed += delegate { if (!closing) Close(); };   // the engine closes itself once the game has been started
             Closing += delegate
@@ -140,13 +140,15 @@ namespace DbhLauncher
         public void Do(string text, Action change)
         {
             if (MainForm.Running()) { AskBox.Show(null, "Close the game first, then change these settings.", Title); Refresh(); return; }
+            Eng.Sync(); Eng.BeginChange();
             Dictionary<WF.Control, double> before = Eng.Snapshot(); string preset = lastPreset;
             change(); Eng.Flush();
             Done(text, before, preset);
         }
         void Done(string text, Dictionary<WF.Control, double> before, string preset)
         {
-            if (!Eng.AnyDifferent(before)) { undo = null; said = ""; }
+            if (Eng.Failed) { Eng.BeginChange(); Eng.BackToFiles(); if (lastPreset != preset) SetLastPreset(preset); undo = null; said = "Not saved."; }
+            else if (!Eng.AnyDifferent(before)) { undo = null; said = ""; }
             else if (!Eng.HasGame) { undo = null; said = "Not saved: choose the game folder first."; }
             else { undo = before; undoPreset = preset; undoLoads = Eng.Loads; said = text; }
             Refresh();
@@ -158,8 +160,10 @@ namespace DbhLauncher
         void Tell(string text) { undo = null; said = text; Refresh(); }
         public void Undo()
         {
-            DropOldUndo(); Dictionary<WF.Control, double> u = undo; undo = null; if (u == null) return;
-            SetLastPreset(undoPreset); Eng.Restore(u); said = "Undone."; Refresh();
+            if (!MainForm.Running()) Eng.Sync();
+            DropOldUndo(); Dictionary<WF.Control, double> u = undo; undo = null; if (u == null) { Refresh(); return; }
+            Eng.BeginChange(); Eng.Restore(u); if (Eng.Failed) { Eng.BeginChange(); Eng.BackToFiles(); said = "Not undone."; } else { SetLastPreset(undoPreset); said = "Undone."; }
+            Refresh();
         }
         void SetLastPreset(string n) { lastPreset = n; Keep("LastPreset", n); }
         public void UsePreset(string n, string text, Action also)

@@ -15,6 +15,7 @@ Swap 'ShowDialog(this)' 'ShowDialog(AskBox.Owner)' 4
 Swap 'InputDialog.Ask(this,' 'AskBox.Text(' 1
 Swap 'void Ask(string text, string yes, Action onYes)' 'void AskOld(string text, string yes, Action onYes)' 1
 Swap 'Application.Restart();' '' 1
+Swap 'Application.Exit();' 'Close();' 1   # the hidden form: its FormClosed closes the window, Exit() does not
 Swap 'new SaveFileDialog' 'new System.Windows.Forms.SaveFileDialog' 1
 Swap 'SaveFileDialog d' 'System.Windows.Forms.SaveFileDialog d' 1
 Swap 'new OpenFileDialog' 'new System.Windows.Forms.OpenFileDialog' 1

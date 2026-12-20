@@ -100,7 +100,7 @@ namespace DbhLauncher
             foreach (string[] q in new[] { new[] { "refl", "Reflections" }, new[] { "gi", "Global\nIllumination" }, new[] { "ao", "Ambient\nOcclusion" }, new[] { "rt", "Ray Tracing" }, new[] { "fg", "Frame\nGeneration" } })
             {
                 Item it = D.Find(q[0]); string name = q[1].Replace("\n", " ");
-                Action flip = delegate { Do("Saved: " + name + (D.Value(it) != 0 ? " off." : " on."), delegate { MainForm.Write(it.C, D.Value(it) != 0 ? 0 : 1); }); };
+                Action flip = delegate { double to = D.Value(it) != 0 ? 0 : 1; Do("Saved: " + name + (to == 0 ? " off." : " on."), delegate { MainForm.Write(it.C, to); }); };
                 var sw = new Switch(name, flip);
                 TextBlock words = Ui.T(q[1], 15, Ui.Ink); words.LineHeight = 18;
                 StackPanel row = Ui.Stack(true, Ui.Mid(sw), Ui.Mid(Ui.M(words, 10, 0, 0, 0))); row.Height = 44; words.Cursor = Cursors.Hand;
@@ -125,13 +125,14 @@ namespace DbhLauncher
 
         void BuildSetup()
         {
-            var list = new StackPanel(); int built = -1;
+            var list = new StackPanel(); string built = "";
             Action make = delegate
             {
-                int step = SetupStep(); if (built == step) return; built = step; list.Children.Clear();
+                int step = SetupStep(); string[] reshade = Eng.HasGame ? Eng.ReShadeProblem() : null; string now = step + (reshade == null ? "" : reshade[1]);
+                if (built == now) return; built = now; list.Children.Clear();
                 list.Children.Add(Ui.T("Set up DGI", 34, Ui.Ink, 300)); list.Children.Add(Ui.M(Ui.T("Needed once, in four steps.", 16, Ui.Dim), 0, 4, 0, 14));
                 string[] names = { "Find the game", "Install ReShade", "Install the mod files", "Choose a preset" };
-                string[] shorts = { Eng.HasGame ? "Found in " + Eng.GameFolder : "The launcher could not find the game by itself.", "DGI runs as ReShade add-ons.", "Copies the add-ons into the game folder and patches the exe.",
+                string[] shorts = { Eng.HasGame ? "Found in " + Eng.GameFolder : "The launcher could not find the game by itself.", step == 1 && reshade != null && reshade[0] != "ReShade is missing" ? reshade[1] : "DGI runs as ReShade add-ons.", "Copies the add-ons into the game folder and patches the exe.",
                     Eng.Suggested.Length > 0 ? "Suggested for your " + Card() + ": " + Eng.Suggested + "." : "From highest frame rate to best image." };
                 string[][] lines = { new[] { "Choose the folder with DetroitBecomeHuman.exe" }, new[] { "Download the version with full add-on support", "In its installer, select DetroitBecomeHuman.exe", "Choose Vulkan as the rendering API" },
                     new[] { "The original exe is backed up", "Uninstall mod restores everything" }, new[] { "Every setting can be changed later" } };
@@ -147,7 +148,7 @@ namespace DbhLauncher
                         var bt = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) };
                         Action<Btn> add = delegate(Btn b) { b.Height = 44; bt.Children.Add(Ui.M(b, 0, 0, 8, 8)); };
                         if (i == 0) add(Btn.Main("Choose the folder", delegate { Eng.Browse(); Refresh(); }));
-                        if (i == 1) { add(Btn.Main("Open reshade.me", delegate { Browser("https://reshade.me"); })); add(Btn.Box("I have installed it", delegate { reshadeDone = true; Refresh(); })); }
+                        if (i == 1) { add(Btn.Main("Open reshade.me", delegate { Browser("https://reshade.me"); })); add(Btn.Box("I have installed it", delegate { string[] p = Eng.ReShadeProblem(); reshadeDone = p == null || AskBox.Question(p[0] + "\n" + p[1] + "\n\nThe launcher looked again. If you go on, the game starts without DGI until this is fixed.", "Go on"); Refresh(); })); }
                         if (i == 2) add(Btn.Main("Install", delegate { Eng.Install(); Refresh(); }));
                         if (i == 3)
                         {
@@ -216,7 +217,7 @@ namespace DbhLauncher
             bt.Children.Add(Ui.M(Btn.Box("Save current settings", delegate { naming = true; Again(); }), 0, 0, 8, 8));
             bt.Children.Add(Ui.M(Btn.Box("Import", delegate
             {
-                Eng.Import(); foreach (string n in Eng.OwnPresets()) if (!own.Contains(n)) { pick = n; undo = null; said = "Imported: " + n + ". Apply it to use it."; }
+                string n = Eng.Import(); if (n.Length > 0) { pick = n; undo = null; said = "Imported: " + n + ". Apply it to use it."; }
                 Again();
             }), 0, 0, 8, 8));
             Btn ex = Btn.Box("Export", Eng.Export); ex.ToolTip = "Saves your current settings as a file you can share"; bt.Children.Add(Ui.M(ex, 0, 0, 0, 8)); left.Children.Add(bt);
@@ -276,7 +277,8 @@ namespace DbhLauncher
                 if (bad != null) { why.Text = bad; return; }
                 string old = own.Find(o => string.Equals(o, n, StringComparison.OrdinalIgnoreCase));
                 if (old != null) { if (!AskBox.Question("A preset named “" + old + "” already exists. Replace it with the current settings?", "Replace")) return; n = old; }
-                Eng.SavePresetAs(n); naming = false; pick = n; SetLastPreset(n); undo = null; said = "Saved: " + n + "."; Again();
+                if (!Eng.SavePresetAs(n)) { why.Text = Eng.HasGame ? "Not saved." : "Not saved: choose the game folder first."; return; }
+                naming = false; pick = n; SetLastPreset(n); undo = null; said = "Saved: " + n + "."; Again();
             };
             Btn ok = Btn.Main("Save", save); ok.Height = 38;
             box.KeyDown += delegate(object o, KeyEventArgs e) { if (e.Key == Key.Enter) { e.Handled = true; save(); } };

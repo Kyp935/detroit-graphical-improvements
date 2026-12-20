@@ -325,7 +325,7 @@ namespace DbhLauncher
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
             Focus(); dragging = CaptureMouse();
-            if (DragStart != null) DragStart();
+            if (dragging && DragStart != null) DragStart();   // no capture: one plain change, no drag that never ends
             At(e.GetPosition(this).X); e.Handled = true;
         }
         protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); if (dragging) At(e.GetPosition(this).X); }

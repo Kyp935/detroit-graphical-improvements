@@ -1,4 +1,4 @@
-﻿// Detroit DGI Launcher
+// Detroit DGI Launcher
 // Configures the Detroit: Become Human FSR/DLSS RenoDX mod, installs it, patches the
 // Epic or Steam exe's 70% resolution-scale minimum and launches the game.
 // Written for the C# compiler built into Windows (C# 5), so no newer syntax is used.
@@ -4419,7 +4419,7 @@ namespace DbhLauncher
             }
         }
 
-        void WritePreset(string name)
+        bool WritePreset(string name)   // false = not saved (said already)
         {
             try
             {
@@ -4427,10 +4427,12 @@ namespace DbhLauncher
                 RefreshPresetList(name);
                 lblPresetInfo.Text = "Saved \"" + name + "\".";
                 Relayout();
+                return true;
             }
             catch (Exception ex)
             {
                 MessageBox.Show(this, "Could not save the preset:\n" + ex.Message, Text);
+                return false;
             }
         }
 
@@ -5205,7 +5207,7 @@ namespace DbhLauncher
             foreach (string n in PresetStore.BuiltInNames)
                 if (MatchesLive(cur, PresetStore.BuiltInValues(n))) return n + " (built in)";
             foreach (string n in PresetStore.Names(configPath))
-                if (!PresetStore.IsBuiltIn(n) && MatchesLive(cur, PresetStore.Load(configPath, n))) return n;
+                if (!PresetStore.IsBuiltIn(n) && MatchesLive(cur, PresetStore.Load(configPath, n, new HashSet<string>(cur.Keys, StringComparer.OrdinalIgnoreCase)))) return n;   // as ApplyPreset reads it
             return "none (custom values)";
         }
 
@@ -5879,10 +5881,12 @@ namespace DbhLauncher
             if (loading && txtFolder.Text.Length == 0) return;
             try
             {
-                Ini.Set(configPath, "Launcher", "GameFolder", txtFolder.Text);
-                Ini.Set(configPath, "Launcher", "EpicApp", epicAppName);
-                Ini.Set(configPath, "Launcher", "UseEpic", chkEpic.Checked ? "1" : "0");
-                Ini.Set(configPath, "Launcher", "AutoPatch", chkAutoPatch.Checked ? "1" : "0");
+                Ini.SetMany(configPath, "Launcher", new List<string[]> {   // in one go: the folder and its Epic name belong together
+                    new string[] { "GameFolder", txtFolder.Text },
+                    new string[] { "EpicApp", epicAppName },
+                    new string[] { "UseEpic", chkEpic.Checked ? "1" : "0" },
+                    new string[] { "AutoPatch", chkAutoPatch.Checked ? "1" : "0" }
+                });
             }
             catch (Exception) { }
         }
@@ -5938,7 +5942,7 @@ namespace DbhLauncher
             if (!IsGameFolder(txtFolder.Text) || GameRunning()) return;
             FlushPendingSave();   // Dec 10 2026 review: a waiting slider change is saved first, as it was before
             DateTime now = IniWriteTime();
-            if (now != DateTime.MinValue && now != lastIniWrite) LoadSettings();
+            if (now != lastIniWrite) LoadSettings();   // also when the file is gone (Dec 20 2026)
         }
 
         void LoadSettings()
@@ -6087,6 +6091,8 @@ namespace DbhLauncher
             OnSettingChanged();
         }
 
+        bool saveFailed;   // the last change did not reach its file (Dec 20 2026: the window said "Saved" all the same)
+
         void OnSettingChanged()
         {
             UpdateModified();
@@ -6103,6 +6109,7 @@ namespace DbhLauncher
             // code review). Same rule as the game's own options page.
             if (GameRunning())
             {
+                saveFailed = true;
                 MessageBox.Show(this, "Close the game first, then change these settings.", Text);
                 LoadSettings();
                 return;
@@ -6136,10 +6143,12 @@ namespace DbhLauncher
             }
             catch (UnauthorizedAccessException)
             {
+                saveFailed = true;
                 ReportAccessDenied();
             }
             catch (Exception ex)
             {
+                saveFailed = true;
                 MessageBox.Show(this, "Could not save the settings:\n" + ex.Message, Text);
             }
             RefreshStatus();
@@ -6159,7 +6168,7 @@ namespace DbhLauncher
             c.Height = S(30); c.Left = S(222); c.Top = S(2);
             if (!seg) c.Width = S(340);
             c.AccessibleName = label;
-            c.SelectedIndexChanged += delegate { OnGameOptionChanged(); };
+            c.SelectedIndexChanged += delegate { OnGameOptionChanged(c); };
             panel.Controls.Add(c);
             tips.SetToolTip(c, tip);
             lastRow.Input = c; lastRow.Tip = tip;
@@ -6265,53 +6274,66 @@ namespace DbhLauncher
             Relayout();
         }
 
-        void OnGameOptionChanged()
+        // Dec 20 2026: only the option that was changed is written; the others may have been changed in the game since.
+        void OnGameOptionChanged(Choice changed)
         {
             if (loading || loadingGameOptions) return;
             if (!IsGameFolder(txtFolder.Text)) return;
             if (GameRunning())
             {
+                saveFailed = true;
                 MessageBox.Show(this, "Close the game first, then change these settings.", Text);
                 LoadGameOptions();
                 return;
             }
             try
             {
-                SaveGameOptions(GraphicOptionsFile);
-                SaveGameOptions(WindowInfoFile);
-                ShowSaved();
+                if (SaveGameOption(changed)) ShowSaved();
+                else
+                {
+                    saveFailed = true;
+                    MessageBox.Show(this, "The game hasn't saved this option yet.\nStart the game once; then it can be changed here.", Text);
+                    LoadGameOptions();
+                }
             }
             catch (UnauthorizedAccessException)
             {
+                saveFailed = true;
                 ReportAccessDenied();
             }
             catch (Exception ex)
             {
+                saveFailed = true;
                 MessageBox.Show(this, "Could not save the game's options:\n" + ex.Message, Text);
             }
             Relayout();
         }
 
-        // Writes the page's choices into one of the game's files; only the values change.
-        void SaveGameOptions(string name)
+        // Writes one choice into its file of the game; only that value changes. False = the file or the option is not there.
+        bool SaveGameOption(Choice changed)
         {
-            string path = GameFile(name);
+            bool resolution = changed == cmbGoResolution;
+            GameOption o = gameOptions.Find(delegate(GameOption g) { return g.Box == changed; });
+            if (!resolution && o == null) return false;
+            string path = GameFile(resolution ? GraphicOptionsFile : o.File);
             string text = ReadText(path);
-            if (text == null) return;
-            string updated = text;
-            foreach (GameOption o in gameOptions)
+            int i = changed.SelectedIndex;
+            if (text == null || i < 0) return false;
+            string updated;
+            if (resolution)
             {
-                if (o.File != name || o.Box.SelectedIndex < 0 || o.Box.SelectedIndex >= o.Values.Length) continue;
-                if (JsonValue(updated, o.Key) == null) continue;
-                updated = JsonReplace(updated, o.Key, o.Values[o.Box.SelectedIndex]);
-            }
-            if (name == GraphicOptionsFile && cmbGoResolution.SelectedIndex >= 0 && cmbGoResolution.SelectedIndex < goResolutions.Count)
-            {
-                Size s = goResolutions[cmbGoResolution.SelectedIndex];
-                updated = JsonReplace(updated, "FULLSCREEN_RESOLUTION_WIDTH", s.Width.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                if (i >= goResolutions.Count || JsonValue(text, "FULLSCREEN_RESOLUTION_WIDTH") == null) return false;
+                Size s = goResolutions[i];
+                updated = JsonReplace(text, "FULLSCREEN_RESOLUTION_WIDTH", s.Width.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 updated = JsonReplace(updated, "FULLSCREEN_RESOLUTION_HEIGHT", s.Height.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
+            else
+            {
+                if (i >= o.Values.Length || JsonValue(text, o.Key) == null) return false;
+                updated = JsonReplace(text, o.Key, o.Values[i]);
+            }
             if (updated != text) Ini.SafeWriteAllText(path, updated);
+            return true;
         }
 
         // For "Copy diagnostics": the game's own options in one line.
@@ -6551,6 +6573,7 @@ namespace DbhLauncher
                     if (a.Length != b.Length || a.LastWriteTimeUtc != b.LastWriteTimeUtc) outdated++;
                 }
             }
+            if (disabled == 1) { missing++; disabled = 0; }   // one add-on off and the other on (or gone) is not "turned off": install again (Dec 20 2026)
             bool testBuild = TestBuildInstalled(folder);
             if (testBuild) outdated = 0;   // the test build's add-ons differ from the launcher's on purpose
             modDisabled = disabled > 0;
@@ -6569,12 +6592,9 @@ namespace DbhLauncher
                 lblMod.Text = "Mod files: installed and up to date";
             btnInstall.Enabled = haveSource;
 
-            bool haveReShade = Directory.Exists(Path.Combine(folder, "reshade-shaders"))
-                || File.Exists(Path.Combine(folder, "ReShade.ini"))
-                || File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"ReShade\ReShade64.dll"));
-            lblReShade.Text = haveReShade
-                ? "ReShade: found"
-                : "ReShade: not found - install ReShade 6.8+ with add-on support and choose Vulkan";
+            ReShadeFound reshade = ReShadeState(folder);
+            bool haveReShade = reshade.Problem.Length == 0;
+            lblReShade.Text = "ReShade: " + ReShadeText(reshade);
             if (!hasNvidia)
                 lblDlss.Text = "GPU: no NVIDIA card found, so FSR is used (DLSS is not available)";
             else
@@ -6617,7 +6637,7 @@ namespace DbhLauncher
                     ? "Not ready: the mod files are not installed. Click \"Install / update mod files\"."
                     : "Not ready: the mod files are not installed and the launcher's mod folder is missing.", Color.Firebrick);
             else if (!haveReShade)
-                SetBanner("Not ready: ReShade was not found in the game folder. Install ReShade 6.8+ with add-on support (Vulkan).", Color.Firebrick);
+                SetBanner("Not ready: ReShade " + ReShadeText(ReShadeState(txtFolder.Text)) + ".", Color.Firebrick);
             else if (lowScale && state == ExeState.Unsupported)
                 SetBanner("Almost ready: this preset needs the exe patch, which is unavailable for this exe. The game will use 70%.", Color.DarkOrange);
             else if (outdated > 0)
@@ -6654,6 +6674,169 @@ namespace DbhLauncher
             }
             catch (Exception) { }
             return names;
+        }
+
+        // "Copy diagnostics": each card with its driver version, as Windows names it (NVIDIA's 621.47 is 32.0.16.2147 there).
+        static string GpuDriverText()
+        {
+            List<string> cards = new List<string>();
+            try
+            {
+                using (RegistryKey key = Registry.LocalMachine.OpenSubKey(
+                    @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"))
+                {
+                    if (key == null) return "unknown";
+                    foreach (string name in key.GetSubKeyNames())
+                    {
+                        try
+                        {
+                            using (RegistryKey sub = key.OpenSubKey(name))
+                            {
+                                string desc = sub == null ? null : sub.GetValue("DriverDesc") as string;
+                                if (desc == null) continue;
+                                string one = desc + " " + (sub.GetValue("DriverVersion") as string ?? "?");
+                                if (!cards.Contains(one)) cards.Add(one);
+                            }
+                        }
+                        catch (Exception) { }   // "Properties" and other keys a user may not open
+                    }
+                }
+            }
+            catch (Exception) { }
+            return cards.Count == 0 ? "unknown" : string.Join(", ", cards.ToArray());
+        }
+
+        // ---- ReShade (Dec 20 2026) ----
+        // Before, a ReShade.ini or reshade-shaders folder counted as "ReShade is there", but this launcher writes ReShade.ini
+        // itself with the first setting. ReShade gets into a Vulkan game as a layer: a JSON file registered in Windows that
+        // names its DLL; that DLL then loads for every game with a ReShade.ini beside its exe (ReShade's dll_main.cpp).
+        // A ReShade that got in another way is known by its own log in the game folder.
+        internal sealed class ReShadeFound
+        {
+            public string Version = "";   // of the DLL, empty when unknown
+            public string Problem = "";   // empty = fine, else "missing", "limited" (no full add-on support) or "old"
+        }
+
+        static List<string> ReShadeLayers(out List<string> switchedOff)
+        {
+            List<string> on = new List<string>();
+            switchedOff = new List<string>();
+            foreach (RegistryHive hive in new RegistryHive[] { RegistryHive.LocalMachine, RegistryHive.CurrentUser })
+            {
+                try
+                {
+                    using (RegistryKey root = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64))
+                    using (RegistryKey key = root.OpenSubKey(@"SOFTWARE\Khronos\Vulkan\ImplicitLayers"))
+                    {
+                        if (key == null) continue;
+                        foreach (string manifest in key.GetValueNames())
+                        {
+                            string dll = ReShadeDllOf(manifest);
+                            if (dll == null) continue;
+                            object off = key.GetValue(manifest);
+                            (off is int && (int)off == 0 ? on : switchedOff).Add(dll);
+                        }
+                    }
+                }
+                catch (Exception) { }
+            }
+            return on;
+        }
+
+        // The DLL a Vulkan layer's JSON file names, or null when it is not ReShade's layer or a file is gone.
+        internal static string ReShadeDllOf(string manifest)
+        {
+            try
+            {
+                if (!File.Exists(manifest)) return null;
+                string text = File.ReadAllText(manifest);
+                if (text.IndexOf("VK_LAYER_reshade", StringComparison.OrdinalIgnoreCase) < 0) return null;
+                Match m = Regex.Match(text, "\"library_path\"\\s*:\\s*\"([^\"]+)\"");
+                if (!m.Success) return null;
+                string dll = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(manifest), m.Groups[1].Value.Replace(@"\\", @"\")));
+                return File.Exists(dll) ? dll : null;
+            }
+            catch (Exception) { return null; }
+        }
+
+        static readonly Dictionary<string, ReShadeFound> reshadeDlls = new Dictionary<string, ReShadeFound>();
+
+        static ReShadeFound ReShadeDllState(string dll)
+        {
+            FileInfo info = new FileInfo(dll);
+            string key = dll + "|" + info.Length + "|" + info.LastWriteTimeUtc.Ticks;
+            ReShadeFound r;
+            if (reshadeDlls.TryGetValue(key, out r)) return r;
+            r = new ReShadeFound();
+            FileVersionInfo v = FileVersionInfo.GetVersionInfo(dll);
+            r.Version = v.FileVersion ?? "";
+            bool known = v.FileMajorPart > 0;
+            // Only the build without full add-on support holds this line of its log (ReShade's addon_manager.cpp).
+            if (Encoding.GetEncoding(28591).GetString(ReadShared(dll, 0, (int)info.Length)).IndexOf("Skipped loading add-on from", StringComparison.Ordinal) >= 0) r.Problem = "limited";
+            else if (known && (v.FileMajorPart < 6 || (v.FileMajorPart == 6 && v.FileMinorPart < 8))) r.Problem = "old";
+            reshadeDlls[key] = r;
+            return r;
+        }
+
+        internal static ReShadeFound FindReShade(string folder, List<string> layers, List<string> switchedOff)
+        {
+            List<string> dlls = new List<string>(layers);
+            if (dlls.Count == 0)
+            {
+                try
+                {
+                    string log = Path.Combine(folder, "ReShade.log");
+                    if (File.Exists(log))
+                    {
+                        long size = new FileInfo(log).Length;
+                        string head = Encoding.UTF8.GetString(ReadShared(log, 0, (int)Math.Min(size, 4096)));
+                        Match m = Regex.Match(head, @"Initializing crosire's ReShade version '[^']*' \(64-bit\) loaded from '([^']+)'");
+                        if (m.Success && File.Exists(m.Groups[1].Value)
+                            && !switchedOff.Exists(delegate(string d) { return string.Equals(d, m.Groups[1].Value, StringComparison.OrdinalIgnoreCase); }))
+                            dlls.Add(m.Groups[1].Value);
+                    }
+                }
+                catch (Exception) { }
+            }
+            ReShadeFound best = null;
+            foreach (string dll in dlls)
+            {
+                try
+                {
+                    ReShadeFound one = ReShadeDllState(dll);
+                    if (best == null || one.Problem.Length == 0) best = one;
+                }
+                catch (Exception) { if (best == null) best = new ReShadeFound(); }   // there, but not readable: no complaint
+            }
+            if (best == null) { best = new ReShadeFound(); best.Problem = "missing"; }
+            return best;
+        }
+
+        static ReShadeFound reshadeNow;
+        static string reshadeNowFolder = "";
+        static int reshadeNowTicks;
+
+        // Asked several times a second by the window, so the answer is kept for two seconds.
+        internal static ReShadeFound ReShadeState(string folder)
+        {
+            int now = Environment.TickCount;
+            if (reshadeNow == null || reshadeNowFolder != folder || unchecked(now - reshadeNowTicks) > 2000 || unchecked(now - reshadeNowTicks) < 0)
+            {
+                List<string> off;
+                List<string> on = ReShadeLayers(out off);
+                reshadeNow = FindReShade(folder, on, off);
+                reshadeNowFolder = folder;
+                reshadeNowTicks = now;
+            }
+            return reshadeNow;
+        }
+
+        internal static string ReShadeText(ReShadeFound r)
+        {
+            if (r.Problem == "missing") return "not found - install ReShade 6.8 or newer with full add-on support and choose Vulkan";
+            if (r.Problem == "limited") return r.Version + " has no full add-on support, so DGI can't load - install the version with full add-on support";
+            if (r.Problem == "old") return r.Version + " is too old - install 6.8 or newer with full add-on support";
+            return "found" + (r.Version.Length > 0 ? " (" + r.Version + ")" : "");
         }
 
         static bool HasNvidiaGpu()
@@ -6782,6 +6965,7 @@ namespace DbhLauncher
                 ProcessStartInfo info = new ProcessStartInfo(Application.ExecutablePath);
                 info.UseShellExecute = true;
                 info.Verb = "runas";
+                info.Arguments = "/again";   // the new launcher waits for this one to close
                 Process.Start(info);
                 Application.Exit();
             }
@@ -6887,6 +7071,7 @@ namespace DbhLauncher
             {
                 MessageBox.Show(this, "Could not reset the debug views:\n" + ex.Message, Text);
             }
+            if (!saveFailed) lastIniWrite = IniWriteTime();   // our own write
         }
 
         // The defaults live in the page reset functions, so "Reset all", the Default preset
@@ -6958,6 +7143,7 @@ namespace DbhLauncher
             if (!EnsureGameClosed()) return;
             string modDir = Path.Combine(appDir, "mod");
             List<string> staged = new List<string>();
+            bool keepOff = modDisabled;   // Dec 20 2026: installing no longer turns a switched-off mod on
             try
             {
                 // Copy every file next to its target first (name + ".new") and check its size. Only when
@@ -7004,18 +7190,34 @@ namespace DbhLauncher
                     }
                     throw;
                 }
+                // The new files are in from here on: an old file that can't be removed is named, not called a failed install (Dec 20 2026).
+                List<string> left = new List<string>();
                 foreach (KeyValuePair<string, string> s in swapped)
                 {
                     if (s.Value != null) { try { File.Delete(s.Value); } catch (Exception) { } }
                     string off = s.Key + ".off";
-                    if (File.Exists(off)) File.Delete(off);
+                    try { if (File.Exists(off)) File.Delete(off); } catch (Exception) { left.Add(Path.GetFileName(off)); }
                 }
                 string marker = Path.Combine(txtFolder.Text, TestBuildMarker);
-                if (File.Exists(marker)) File.Delete(marker);   // a test build was replaced by the normal mod
-                string extra = "";
+                try { if (File.Exists(marker)) File.Delete(marker); }   // a test build was replaced by the normal mod
+                catch (Exception) { left.Add(TestBuildMarker); }
+                string extra = left.Count == 0 ? ""
+                    : "\n\nOld files that could not be removed (delete them by hand): " + string.Join(", ", left.ToArray()) + ".";
+                if (keepOff)
+                {
+                    string one = Path.Combine(txtFolder.Text, ModFiles[0]), two = Path.Combine(txtFolder.Text, ModFiles[1]);
+                    try
+                    {
+                        File.Move(one, one + ".off");
+                        try { File.Move(two, two + ".off"); }
+                        catch (Exception) { File.Move(one + ".off", one); throw; }
+                        extra += "\n\nThe mod stays turned off, as it was.";
+                    }
+                    catch (Exception ex) { extra += "\n\nThe mod could not be kept turned off: " + ex.Message; }
+                }
                 if (GetExeState() == ExeState.Original && chkAutoPatch.Checked)
                 {
-                    extra = PatchExe()
+                    extra += PatchExe()
                         ? "\n\nThe game exe was patched so the lower resolution presets work."
                         : "\n\nThe exe could not be patched; presets below Native AA will use 70%.";
                 }
@@ -7064,6 +7266,11 @@ namespace DbhLauncher
                 if (!SameFiles(exe, backup)) File.Copy(exe, backup, true);
                 using (FileStream fs = new FileStream(exe, FileMode.Open, FileAccess.ReadWrite, FileShare.Read))
                 {
+                    // The same file that was checked? A store update could have replaced it since (Dec 20 2026).
+                    byte[] code = new byte[8];
+                    fs.Seek(build.OpcodeOffset, SeekOrigin.Begin);
+                    if (fs.Length != build.Size || ReadFull(fs, code) != 8 || !Same(code, 0, Opcode) || !Same(code, 4, build.OriginalDisplacement))
+                        throw new IOException("The game's exe changed meanwhile. Nothing was patched; try again once the game's update is done.");
                     fs.Seek(build.DisplacementOffset, SeekOrigin.Begin);
                     fs.Write(build.LoweredDisplacement, 0, build.LoweredDisplacement.Length);
                 }
@@ -7113,16 +7320,20 @@ namespace DbhLauncher
                 "Remove the mod files from the game folder and restore the original exe?\n\nReShade itself and your ReShade.ini are not touched.",
                 Text, MessageBoxButtons.YesNo) != DialogResult.Yes) return;
             List<string> removed = new List<string>();
+            // Dec 20 2026: the files are set aside first and deleted at the end, so one that is locked leaves the mod whole
+            // (before, the add-ons ahead of it were gone and the exe stayed patched).
+            List<string> aside = new List<string>();
             try
             {
                 foreach (string name in ModFiles)
-                {
-                    string path = Path.Combine(folder, name);
-                    if (File.Exists(path + ".off")) File.Delete(path + ".off");
-                    if (!File.Exists(path)) continue;
-                    File.Delete(path);
-                    removed.Add(name);
-                }
+                    foreach (string path in new string[] { Path.Combine(folder, name), Path.Combine(folder, name + ".off") })
+                    {
+                        if (File.Exists(path + ".dgi-gone")) { File.SetAttributes(path + ".dgi-gone", FileAttributes.Normal); File.Delete(path + ".dgi-gone"); }
+                        if (!File.Exists(path)) continue;
+                        File.Move(path, path + ".dgi-gone");
+                        aside.Add(path);
+                        if (!removed.Contains(name)) removed.Add(name);
+                    }
                 if (File.Exists(Path.Combine(folder, TestBuildMarker))) File.Delete(Path.Combine(folder, TestBuildMarker));
                 // Dec 8 2026 (code skim L2): the plain game must not keep a low render scale from an upscaling preset
                 // (as Mod off does).
@@ -7135,6 +7346,14 @@ namespace DbhLauncher
                 }
                 bool restored;
                 string exeText = RestoreExeFromBackup(exe, backup, out restored);
+                List<string> stuck = new List<string>();
+                foreach (string path in aside)
+                {
+                    try { File.SetAttributes(path + ".dgi-gone", FileAttributes.Normal); File.Delete(path + ".dgi-gone"); }
+                    catch (Exception) { stuck.Add(Path.GetFileName(path) + ".dgi-gone"); }
+                }
+                aside.Clear();
+                if (stuck.Count > 0) exeText += "\n\nOld files that could not be removed (delete them by hand): " + string.Join(", ", stuck.ToArray()) + ".";
                 // Dec 10 2026 review: the launcher's own leftovers go too. The exe backup only once the exe is
                 // checked to be the original (restored now, or already); a backup that did not match is kept.
                 if (File.Exists(backup) && GetExeState() == ExeState.Original)
@@ -7149,6 +7368,7 @@ namespace DbhLauncher
                     leftovers.Add(name + ".dgi-tmp");   // a write that was cut off
                 }
                 leftovers.Add("DetroitBecomeHuman.exe.dgi-tmp");
+                foreach (string name in ModFiles) leftovers.Add(name + ".dgi-prev");
                 foreach (string name in ModFiles) leftovers.Add(name + ".new");   // a cut-off install or add-on swap
                 foreach (string name in leftovers)
                 {
@@ -7170,6 +7390,14 @@ namespace DbhLauncher
             catch (Exception ex)
             {
                 MessageBox.Show(this, "Uninstall failed:\n" + ex.Message, Text);
+            }
+            finally
+            {
+                // Something stopped it: every file goes back to its place.
+                foreach (string path in aside)
+                {
+                    try { File.Move(path + ".dgi-gone", path); } catch (Exception) { }
+                }
             }
             lastLogKey = "";
             RefreshStatus();
@@ -7197,6 +7425,8 @@ namespace DbhLauncher
                 sb.AppendLine("Detroit DGI Launcher " + Assembly.GetExecutingAssembly().GetName().Version);
                 sb.AppendLine("Windows: " + Environment.OSVersion.VersionString);
                 sb.AppendLine("GPU: " + string.Join(", ", GetGpuNames().ToArray()));
+                sb.AppendLine("GPU driver: " + GpuDriverText());
+                sb.AppendLine("ReShade: " + ReShadeText(ReShadeState(folder)) + (File.Exists(Path.Combine(folder, "ReShade.ini")) ? "" : "; no ReShade.ini in the game folder"));
                 {
                     string sugWhy;
                     int sug = SuggestPreset(out sugWhy);
@@ -7519,7 +7749,10 @@ namespace DbhLauncher
                 MessageBox.Show(this, "The game is already running.", Text);
                 return;
             }
+            saveFailed = false;
             OnSettingChanged();   // saves, and puts the effects add-on the Ray tracing switch wants in place
+            if (saveFailed && MessageBox.Show(this, "Your settings could not be saved.\n\nStart the game with the settings it had before?",
+                    Text, MessageBoxButtons.YesNo) != DialogResult.Yes) return;
 
             if (!modDisabled)
             {

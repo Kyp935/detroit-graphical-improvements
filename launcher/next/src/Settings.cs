@@ -218,7 +218,7 @@ namespace DbhLauncher
             t.SetBinding(Control.ForegroundProperty, new System.Windows.Data.Binding { Path = new PropertyPath(TextElement.ForegroundProperty), RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(Border), 1) });
             t.ToolTip = "Click to type a value"; t.MaxLength = 8; AutomationProperties.SetName(t, i.Label + ", value");
             Func<string> words = delegate { return D.Say(i, D.Value(i)); }; Func<string> raw = delegate { return D.Value(i).ToString(ci); };
-            bar.DragStart = delegate { stopped = MainForm.Running(); if (stopped) return; before = Eng.Snapshot(); preset = lastPreset; NumBox.Hold(true); };
+            bar.DragStart = delegate { stopped = MainForm.Running(); if (stopped) return; Eng.Sync(); Eng.BeginChange(); before = Eng.Snapshot(); preset = lastPreset; NumBox.Hold(true); };
             bar.Moved = delegate(double v)
             {
                 if (busy || stopped) return;
@@ -298,8 +298,8 @@ namespace DbhLauncher
                 if (i.Id == "folder") Eng.Browse();
                 else if (i.Id == "resetall")
                 {
-                    Dictionary<WF.Control, double> old = Eng.Snapshot(); string p = lastPreset; Eng.ResetAll();
-                    if (Eng.AnyDifferent(old)) { SetLastPreset("Default"); Done("Every mod setting is back to its default.", old, p); return; }
+                    Eng.Sync(); Eng.BeginChange(); Dictionary<WF.Control, double> old = Eng.Snapshot(); string p = lastPreset; Eng.ResetAll();
+                    if (Eng.Failed || Eng.AnyDifferent(old)) { SetLastPreset("Default"); Done("Every mod setting is back to its default.", old, p); return; }
                 }
                 else if (i.Id == "clearini") { Eng.ClearPresetsInIni(); undo = null; said = ""; }
                 else if (i.Id == "credits") Eng.Open(System.IO.Path.Combine(Eng.AppDir, "THIRD_PARTY_NOTICES.md"));

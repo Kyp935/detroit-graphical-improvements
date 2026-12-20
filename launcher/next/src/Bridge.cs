@@ -187,26 +187,31 @@ namespace DbhLauncher
         public bool TestBuild { get { return HasGame && TestBuildInstalled(txtFolder.Text); } }
         public static bool Running() { return GameRunning(); }
 
-        public bool HasReShade
+        public bool HasReShade { get { return ReShadeState(txtFolder.Text).Problem.Length == 0; } }
+
+        // What is wrong with ReShade, in two lines; null when nothing is.
+        public string[] ReShadeProblem()
         {
-            get
-            {
-                string f = txtFolder.Text;
-                return Directory.Exists(Path.Combine(f, "reshade-shaders")) || File.Exists(Path.Combine(f, "ReShade.ini"))
-                    || File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"ReShade\ReShade64.dll"));
-            }
+            ReShadeFound r = ReShadeState(txtFolder.Text);
+            string v = r.Version; int cut = v.LastIndexOf('.'); if (v.Split('.').Length > 3) v = v.Substring(0, cut);
+            if (r.Problem == "missing") return new[] { "ReShade is missing", "DGI needs ReShade 6.8 or newer with full add-on support." };
+            if (r.Problem == "limited") return new[] { "ReShade can’t load DGI", "This ReShade has no full add-on support. Install the version that has it." };
+            if (r.Problem == "old") return new[] { "ReShade is too old", "It is version " + v + ". DGI needs 6.8 or newer with full add-on support." };
+            return null;
         }
 
         public bool ModInstalled
         {
             get
             {
+                int offs = 0;
                 foreach (string n in ModFiles)
                 {
-                    string p = Path.Combine(txtFolder.Text, n);
-                    if (!File.Exists(p) && !File.Exists(p + ".off")) return false;
+                    string p = Path.Combine(txtFolder.Text, n); bool off = !File.Exists(p);
+                    if (off && !File.Exists(p + ".off")) return false;
+                    if (off) offs++;
                 }
-                return true;
+                return offs != 1;   // one add-on off and the other on: not installed right
             }
         }
 
@@ -214,8 +219,44 @@ namespace DbhLauncher
 
         public void Refresh2()
         {
-            RefreshStatus(); LoadGameOptions(); ReloadIfIniChanged();
+            RefreshStatus(); ReadGameOptions(); ReloadIfIniChanged();
         }
+
+        // Settings changed in the game's own menu (or by hand) since they were read here. Asked before every change, save and start,
+        // because a save writes all settings (Dec 20 2026: it put older values back over the player's).
+        public void Sync()
+        {
+            if (!HasGame || GameRunning()) return;
+            ReloadIfIniChanged();
+            if (GameFilesStamp() != gameStamp) ReadGameOptions();
+        }
+
+        string gameStamp = "";
+        string GameFilesStamp()
+        {
+            string s = "";
+            foreach (string n in new[] { GraphicOptionsFile, WindowInfoFile }) { var f = new FileInfo(GameFile(n)); s += f.Exists ? f.LastWriteTimeUtc.Ticks + "," + f.Length + ";" : "-;"; }
+            return s;
+        }
+
+        // An older Undo would put these back too, so it ends when one of them (or the list of resolutions) is another now.
+        void ReadGameOptions()
+        {
+            string was = GameOptionsShown(); if (HasGame) gameStamp = GameFilesStamp();
+            LoadGameOptions();
+            if (GameOptionsShown() != was) Loads++;
+        }
+        string GameOptionsShown()
+        {
+            var s = new System.Text.StringBuilder();
+            foreach (GameOption o in gameOptions) s.Append(o.Box.SelectedIndex).Append(',');
+            string[] names = cmbGoResolution.Names; return s.Append(cmbGoResolution.SelectedIndex).Append('|').Append(names == null ? "" : string.Join(",", names)).ToString();
+        }
+
+        // Did the last change reach its file? If not, the controls show what the files hold again.
+        public void BeginChange() { saveFailed = false; }
+        public bool Failed { get { return saveFailed; } }
+        public void BackToFiles() { if (HasGame) LoadSettings(); }
 
         public Status State()
         {
@@ -238,9 +279,10 @@ namespace DbhLauncher
                 if (HasModSource) { s.Fix = "Install"; s.FixGo = Install; }
                 return s;
             }
-            if (!modDisabled && !HasReShade)
+            string[] reshade = modDisabled ? null : ReShadeProblem();
+            if (reshade != null)   // Play stays possible: the game then starts without DGI
             {
-                s.Tone = Tone.Problem; s.Title = "ReShade is missing"; s.Sub = "DGI needs ReShade with full add-on support."; s.CanPlay = false; s.NeedsSetup = true;
+                s.Tone = Tone.Problem; s.Title = reshade[0]; s.Sub = reshade[1]; s.NeedsSetup = true;
                 return s;
             }
             if (modDisabled)
@@ -276,7 +318,7 @@ namespace DbhLauncher
         public void Diagnostics() { CopyDiagnostics(); }
         public void BugReport() { MakeBugReport(); }
         public void Shortcut() { AddDesktopShortcut(); }
-        public void Play() { FlushPendingSave(); LaunchGame(); }
+        public void Play() { FlushPendingSave(); Sync(); LaunchGame(); }
         public void Flush() { FlushPendingSave(); }
         public void ResetAll() { ResetDefaults(); }
         public void ClearPresetsInIni() { ClearSavedSettings(); }
@@ -285,9 +327,10 @@ namespace DbhLauncher
         // ---- presets
         public string Matching()
         {
-            string m = MatchingPreset();
-            if (m.StartsWith("none", StringComparison.Ordinal)) return MatchesLive(Pairs(CollectSettings()), WithoutFrameRate(defaultSettings)) ? "Default" : "";
-            return m.Replace(" (built in)", "");
+            Dictionary<string, string> now = Now(); HashSet<string> keys = PresetKeys();
+            foreach (string n in PresetStore.BuiltInNames) if (MatchesLive(now, PresetStore.BuiltInValues(n))) return n;
+            foreach (string n in OwnPresets()) if (MatchesLive(now, PresetStore.Load(configPath, n, keys))) return n;
+            return MatchesLive(now, WithoutFrameRate(defaultSettings)) ? "Default" : "";
         }
 
         // "Uncap FPS" is kept when the Default preset is used, so it does not count when comparing.
@@ -331,12 +374,16 @@ namespace DbhLauncher
         }
 
         public void UsePreset(string name) { if (SelectPreset(name)) ApplyPreset(); }
-        public void ReplacePreset(string name) { if (SelectPreset(name)) UpdatePreset(); }
+        public void ReplacePreset(string name) { Sync(); if (SelectPreset(name)) UpdatePreset(); }
         public void RemovePreset(string name) { if (SelectPreset(name)) DeletePreset(); }
-        public void SavePresetAs(string name) { if (HasGame) { FlushPendingSave(); WritePreset(name); } }
+        public bool SavePresetAs(string name) { if (!HasGame) return false; FlushPendingSave(); Sync(); return WritePreset(name); }
         public static string CheckPresetName(string name) { return PresetStore.Validate(name); }
-        public void Export() { FlushPendingSave(); ExportPreset(); }
-        public void Import() { ImportPreset(); }
+        public void Export() { FlushPendingSave(); Sync(); ExportPreset(); }
+        public string Import()   // the name it got, "" when nothing was imported
+        {
+            lblPresetInfo.Text = ""; ImportPreset();
+            return lblPresetInfo.Text.StartsWith("Imported", StringComparison.Ordinal) ? SelectedPresetName() ?? "" : "";
+        }
         public string Suggested { get { return suggestedPreset >= 0 && suggestedPreset < PresetStore.BuiltInNames.Length ? PresetStore.BuiltInNames[suggestedPreset] : ""; } }
         public string SuggestedWhy { get { return suggestedWhy; } }
     }

@@ -225,10 +225,13 @@ namespace DbhLauncher
             foreach (Extra x in extras) Write(x.C, x.Def);
         }
 
-        // "Copy diagnostics" lists them too.
+        // "Copy diagnostics" lists every setting the launcher saves, also those its own list forgot.
         string[] WithExtras(string[] keys)
         {
-            var l = new List<string>(keys); foreach (Extra x in extras) l.Add(x.Key); return l.ToArray();
+            var l = new List<string>(keys); var have = new HashSet<string>(keys, StringComparer.OrdinalIgnoreCase);
+            foreach (string[] p in CollectSettings()) if (have.Add(p[0])) l.Add(p[0]);
+            foreach (string[] p in CollectDisplay()) if (have.Add(p[0])) l.Add(p[0]);
+            return l.ToArray();
         }
     }
 }
