@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.4 (December 20, 2026)
+
+- **New launcher.** A new design with one page per feature, comparison pictures for many options, a help panel with estimated GPU, VRAM and CPU cost, presets, a first-start setup, accent colours and larger text for TVs. It works fully offline. Your settings are kept. GitHub builds it from the public source. It also says when ReShade is missing, too old or without add-on support, and reads settings you changed in the game before it saves its own.
+- **Ray Tracing Mode (experimental):** Quality ray traces every shiny surface, as before. Performance ray traces only the surfaces the game itself marks as reflective, such as wet streets. In one test scene the reflections went from 8.3 to 1.4 ms on an RTX 4060 (3440x1440), and from 30.1 to 5.9 ms on an RX 6750 XT (4K).
+- **Other Shiny Surfaces:** with Performance, choose what the remaining surfaces show: the game's cubemaps (default) or SSSR (about 1.7 ms more on an RTX 4060 in the same scene).
+- Ray tracing: Low / Medium / High for RT Sun Shadows and RT Ambient Occlusion. Reflections trace fewer pixels below 50 % render scale. Adaptive Rays (Off by default) uses one ray instead of two where the picture is calm.
+- Ray-traced reflections (experimental): much less flicker and popping, and better shapes and colours of people, cars and objects outside the view. Heads and hands no longer go missing in reflections, and objects outside the view stay instead of vanishing.
+- Ray tracing is faster: the reflection pass runs in two steps, which saved 1.5 to 3 ms per frame in two tests on an RTX 4060, with no difference found in the picture.
+- Ray tracing: fixed freezes of several seconds while shaders were made for a new area (they are now made in the background). RT reflections, AO and bounce light behave better at camera cuts.
+- Glass Reflections and Wider Culling (both experimental, Off by default) are taken out for now, because Glass Reflections still shows reflections in the wrong places. Saved settings for them do nothing.
+- RT Global Illumination: less grain while the camera moves. Fixed video memory filling up together with Contact Shadows.
+- RT Sun Shadows: sunlight that falls through windows and past one-sided walls is no longer filled in with shadow. They also cost a little less. Fixed a dark strip on some screens in the city.
+- Global Illumination: GT-VBGI saves about 1 ms (measured on an RTX 4060, with RT Global Illumination off). Ambient Occlusion shares its working images.
+- Contact Shadows: fixed the sun's shadows dropping out for a frame now and then, steadier Coloured Bounce, and a guard against the game deleting a shadow map DGI still uses.
+- Depth of field: only Clean and Cinematic can be chosen for now, because Vanilla did not show with the mod. A saved Vanilla now loads as Clean.
+- HDR: CAS sharpening is now off by default. A saved setting stays as it is.
+- Compare (Mod / Vanilla): keeps the depth of field you chose.
+- Launcher: remembers your frame generation and AO methods when they are switched off; the built-in presets leave unrelated settings alone.
+- ReShade.log: far fewer lines.
+- Known issues: a graphics driver crash was reported when leaving a level through the menu (cause not found). A few objects can still look white in ray-traced reflections.
+- Source: branch [`dgi-1.0.4`](https://github.com/Kyp935/renodx/tree/dgi-1.0.4).
+
 ## 1.0.3 (December 13, 2026)
 
 - NVIDIA multi frame generation: "DLSS Frame Generation Multiplier" from 2x to 6x, changes live (2x by default, as before).
